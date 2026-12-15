@@ -1,3 +1,4 @@
+import { dress } from "./coat.js";
 import * as T from "three";
 import { clamp } from "./world.js";
 const tau = Math.PI * 2;
@@ -6,7 +7,7 @@ const smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
 const tails = 7;
 function isTail(v, dog) {
   return dog
-    ? v.z < -0.664 && v.y > -0.43
+    ? v.z < -0.637 && Math.abs(v.x) < 0.062
     : v.z < -0.55 + Math.min(v.y, 0) * 0.18;
 }
 // A four-paw hierarchy and a flexible tail fitted to each model's rest pose.
@@ -64,7 +65,7 @@ function link(a, b, restA, restB, bone) {
   bone.position.copy(a);
   bone.scale.y = clamp(a.distanceTo(b) / restA.distanceTo(restB), 0.82, 1.14);
 }
-export function animateQuadruped(root, kind, { geo, mat }) {
+export function animateQuadruped(root, kind, { geo, mat }, options = {}) {
   const dog = kind === "hound",
     size = dog ? 0.485 : 0.294;
   const mesh = new T.SkinnedMesh(geo, mat);
@@ -91,7 +92,7 @@ export function animateQuadruped(root, kind, { geo, mat }) {
     const u = (j + 1) / tails;
     add(
       dog ? 0 : 0.12 * u * u,
-      0.08 - 0.35 * Math.sin(u * 2.15),
+      dog ? -0.45 + 0.36 * (1 - u) ** 3 : 0.08 - 0.35 * Math.sin(u * 2.15),
       -(dog ? 0.645 + 0.315 * u : 0.551 + 0.93 * u),
     );
   }
@@ -101,6 +102,7 @@ export function animateQuadruped(root, kind, { geo, mat }) {
   mesh.position.y = 0.867 * size;
   mesh.scale.setScalar(size);
   root.add(mesh);
+  const coat = dress(mesh, bones[2], dog, options);
   let phase = 0,
     amount = 0,
     crouch = 0,
@@ -113,6 +115,7 @@ export function animateQuadruped(root, kind, { geo, mat }) {
     turn = 0,
     lastYaw = 0;
   return (t, dt, speed, p) => {
+    coat(t, p, dt);
     const blend = 1 - Math.exp(-dt * 14),
       moving = clamp(speed / (dog ? 2.5 : 1.43));
     const flight = p.grounded === false && !p.climb;
@@ -227,7 +230,7 @@ export function animateQuadruped(root, kind, { geo, mat }) {
         0.135 * Math.sin(t * 1.45 + u * 1.53) +
         0.3 * turn;
       b.position.copy(rest[15 + i]);
-      b.position.x += u * swing;
+      b.position.x += u * swing * (dog ? 0.57 : 1);
       b.position.y +=
         bob +
         u *
@@ -236,7 +239,12 @@ export function animateQuadruped(root, kind, { geo, mat }) {
             0.14 * crouch +
             0.079 * Math.sin(t * 2.12 - u * 3)) +
         0.18 * u * u;
-      b.position.z += 0.218 * u * u * (1 - amount);
+      if (dog)
+        b.position.y =
+          rest[15 + i].y +
+          bob +
+          u * (0.06 + 0.12 * amount + 0.06 * Math.sin(t * 3 - u));
+      b.position.z += (dog ? -0.076 : 0.218) * u * u * (1 - amount);
       b.rotation.y = -swing * u;
     }
     mesh.rotation.x = -1.22 * climb;

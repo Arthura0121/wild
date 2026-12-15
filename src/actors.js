@@ -225,7 +225,7 @@ function person(root, id, role) {
     }
   };
 }
-export function actor(scene, kind, id = 0, role) {
+export function actor(scene, kind, id = 0, role, options = {}) {
   const root = new T.Group();
   scene.add(root);
   let animate = () => {},
@@ -238,7 +238,7 @@ export function actor(scene, kind, id = 0, role) {
       const model = await load(kind);
       if (!root.parent) return;
       if (["cat", "hound"].includes(kind))
-        animate = animateQuadruped(root, kind, model);
+        animate = animateQuadruped(root, kind, model, options);
       else {
         const m = new T.Mesh(model.geo, model.mat),
           s = kind === "rat" ? 2.4 : 1.69;
@@ -276,6 +276,7 @@ export function actor(scene, kind, id = 0, role) {
     dispose() {
       scene.remove(root);
       root.traverse((m) => {
+        m.userData.removeCoat?.();
         m.skeleton?.dispose();
         if (kind === "human" && m.geometry && m.geometry !== orb)
           m.geometry.dispose();

@@ -80,7 +80,7 @@ export function life(scene, w, spawn, player, shade) {
     .then(() => {
       friend.root.traverse((m) => {
         if (m.isSkinnedMesh) {
-          coat = m.material = m.material.clone();
+          coat = m.material;
           coat.color.multiply(new T.Color(1.72, 1.36, 1.1));
         }
       });

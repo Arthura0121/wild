@@ -175,14 +175,18 @@ export async function createView(w, canvas, settings) {
   });
   sun.shadow.normalBias = 0.018;
   sun.shadow.bias = -0.00009;
-  const player = actor(scene, w.animal),
+  const player = actor(scene, w.animal, 0, null, {
+      level,
+      hero: true,
+      world: w,
+    }),
     land = landscape(w, scene, level),
     lamps = lanterns(scene, w, level),
     others = new Map();
   // Prioritize the player mesh. Nearby animals stream in as they enter view range.
   const npc = Array(w.fauna.length);
   function spawn(kind, index, role) {
-    const avatar = actor(scene, kind, index, role);
+    const avatar = actor(scene, kind, index, role, { level, world: w });
     avatar.ready.catch((error) =>
       console.warn("Wildlife asset unavailable", kind, error),
     );
@@ -322,7 +326,11 @@ export async function createView(w, canvas, settings) {
       if (Math.abs(lastHeight - p.y) > 1) lastHeight = p.y;
       const target = new V(
         p.x,
-        lastHeight + (view.first ? s.height * 0.88 : s.height * 0.87 + 0.22),
+        lastHeight +
+          (view.first
+            ? s.height * 0.88
+            : s.height * (0.65 + 0.22 * clamp((view.zoom - 0.25) * 2.5)) +
+              0.22 * clamp((view.zoom - 0.29) * 2.2)),
         p.z,
       );
       if (view.first) camera.position.copy(target);

@@ -202,7 +202,7 @@ canvas.onpointermove = (e) => {
 };
 canvas.onlostpointercapture = () => (drag = null);
 canvas.onwheel = (e) => {
-  if (active()) view.zoom = clamp(view.zoom + e.deltaY * 0.002, 0.54, 3);
+  if (active()) view.zoom = clamp(view.zoom + e.deltaY * 0.002, 0.27, 3);
 };
 const pad = $("pad");
 pad.onpointerdown = (e) => {

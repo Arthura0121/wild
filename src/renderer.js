@@ -1,0 +1,316 @@
+import * as T from "three";
+import { landscape } from "./landscape.js";
+import { actor } from "./actors.js";
+import { surface, clamp, species, presets, distance } from "./world.js";
+import { foodSites } from "./simulation.js";
+const V = T.Vector3,
+  C = T.Color;
+const noise = `
+float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
+float noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+float fbm(vec2 p){return .54*noise2(p)+.26*noise2(p*2.1)+.14*noise2(p*4.5)+.06*noise2(p*9.2);}
+`;
+function atmosphere(scene) {
+  const uni = {
+    sun: { value: new V() },
+    clock: { value: 0 },
+    day: { value: 1 },
+    haze: { value: 0 },
+    horizon: { value: new C() },
+  };
+  const vertexShader = `varying vec3 pos;void main(){pos=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);}`;
+  const shared =
+    `varying vec3 pos;uniform vec3 sun,horizon;uniform float clock,day,haze;` +
+    noise;
+  const sky = new T.Mesh(
+    new T.SphereGeometry(640, 36, 18),
+    new T.ShaderMaterial({
+      uniforms: uni,
+      side: T.BackSide,
+      depthWrite: false,
+      vertexShader,
+      fragmentShader:
+        shared +
+        `
+ void main(){
+ vec3 d=normalize(pos-cameraPosition);float h=max(.001,d.y);
+ float glow=max(0.,dot(d,sun));
+ vec3 zenith=mix(vec3(.018,.041,.11),vec3(.21,.50,.70),day);
+ vec3 c=mix(horizon,zenith,clamp(pow(h,.64)*1.63,0.,1.)*(1.-.64*haze));
+ vec2 uv=d.xz/(h+.08)*vec2(1.4,3.6)+clock*.005;
+ float clouds=smoothstep(.49,.78,fbm(uv+fbm(uv*1.8)))*smoothstep(0.,.27,h);
+ c=mix(c,mix(vec3(.14,.17,.22),vec3(1.,.9,.79),day),clouds*.65);
+ c+=vec3(1.,.53,.16)*pow(glow,11.)*.39*day+vec3(1.,.76,.39)*pow(glow,320.)*.68*day;
+ c+=vec3(1.,.97,.83)*smoothstep(.99970,.99979,glow)*(1.-haze);
+ if(day<.5)c+=smoothstep(.997,1.,hash(floor(d.xz/(h+.1)*320.)))*(.5-day)*smoothstep(.05,.5,h);
+ gl_FragColor=vec4(c,1.);
+ }`,
+    }),
+  );
+  sky.renderOrder = -2;
+  scene.add(sky);
+  const water = new T.Mesh(
+    new T.PlaneGeometry(1300, 1300).rotateX(-Math.PI / 2),
+    new T.ShaderMaterial({
+      uniforms: uni,
+      vertexShader,
+      fragmentShader:
+        shared +
+        `
+ void main(){
+ vec3 v=normalize(cameraPosition-pos);
+ vec2 uv=pos.xz*vec2(1.7,6.3);
+ float x=fbm(uv+vec2(clock*.54,clock*.83)),z=fbm(uv*1.83-vec2(clock*.55,clock*.3));
+ vec3 n=normalize(vec3((x-.5)*.34,1.,(z-.5)*.49));
+ float f=pow(1.-max(0.,dot(n,v)),3.);
+ vec3 r=reflect(-v,n);
+ vec3 c=mix(vec3(.054,.268,.269)+.12*x,horizon,f*.91)*(.26+.74*day);
+ float l=max(dot(r,sun),0.);
+ c+=vec3(1.,.72,.36)*(pow(l,170.)*.53+pow(l,1100.)*2.)*day;
+ gl_FragColor=vec4(mix(c,horizon,smoothstep(45.,205.,length(cameraPosition-pos))),1.);
+ }`,
+    }),
+  );
+  scene.add(water);
+  const sun = new T.DirectionalLight(0xffdc9a, 3.3),
+    ambient = new T.HemisphereLight(0xfff1de, 0xe8aa78, 1.7);
+  scene.add(sun, sun.target, ambient);
+  scene.fog = new T.FogExp2(0xffdfb5, 0.007);
+  const drops = new T.BufferGeometry(),
+    p = new Float32Array(2250);
+  for (let i = 0; i < p.length; i++) p[i] = Math.random() * 22 - 11;
+  drops.setAttribute("position", new T.BufferAttribute(p, 3));
+  const rain = new T.Points(
+    drops,
+    new T.PointsMaterial({ transparent: true, opacity: 0.55, size: 0.04 }),
+  );
+  scene.add(rain);
+  return {
+    sun,
+    update(w, camera, dt) {
+      const a = ((w.hour - 6) * Math.PI) / 12,
+        alt = Math.sin(a),
+        day = clamp(alt * 3.8 + 0.37);
+      const storm = w.weather === "Sandstorm",
+        wet = w.weather === "Rain",
+        haze = storm ? 1 : wet ? 0.83 : w.weather === "Haze" ? 0.54 : 0;
+      const light = uni.sun.value
+        .set(0.43 * Math.cos(a), Math.max(0.085, Math.abs(alt)), -Math.cos(a))
+        .normalize();
+      uni.clock.value = w.time;
+      uni.day.value = day;
+      uni.haze.value = haze;
+      uni.horizon.value
+        .setRGB(0.12, 0.19, 0.29)
+        .lerp(
+          new C()
+            .setRGB(1, 0.764, 0.516)
+            .lerp(new C().setRGB(0.81, 0.87, 0.92), clamp(alt - 0.12)),
+          day,
+        )
+        .lerp(new C().setRGB(0.59, 0.63, 0.65), wet ? 0.64 : 0);
+      scene.fog.color.copy(uni.horizon.value).convertSRGBToLinear();
+      scene.fog.density = storm ? 0.051 : wet ? 0.02 : haze ? 0.015 : 0.0066;
+      sun.position.copy(camera.position).addScaledVector(light, 52);
+      sun.target.position.copy(camera.position);
+      sun.color
+        .set(0xffb560)
+        .lerp(new C(0xfff4d8), clamp(alt))
+        .lerp(new C(0x9bbcff), 1 - day);
+      sun.intensity = (0.54 + day * 3.19) * (1 - haze * 0.74);
+      ambient.intensity = 0.38 + day * 1.11;
+      ambient.color.set(0x9dbaff).lerp(new C(0xe4f3ff), day * 0.78);
+      ambient.groundColor.set(0x6c6484).lerp(new C(0xc5825e), day);
+      sky.position.copy(camera.position);
+      water.position.set(camera.position.x, 0, camera.position.z);
+      rain.visible = storm || wet;
+      if (rain.visible) {
+        rain.position.copy(camera.position);
+        rain.material.color.set(storm ? 0xe9c289 : 0xcfe5ff);
+        for (let i = 0; i < p.length; i += 3) {
+          p[i + 1] -= dt * (storm ? 1 : 10);
+          p[i] += dt * (storm ? 8 : 1);
+          if (p[i + 1] < -11) p[i + 1] += 22;
+          if (p[i] > 11) p[i] -= 22;
+        }
+        drops.attributes.position.needsUpdate = true;
+      }
+    },
+  };
+}
+export async function createView(w, canvas, settings) {
+  const renderer = new T.WebGLRenderer({
+    canvas,
+    antialias: true,
+    powerPreference: "high-performance",
+  });
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(61, 1, 0.035, 740);
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.13;
+  const level = presets.indexOf(settings.graphics),
+    air = atmosphere(scene);
+  renderer.shadowMap.enabled = level > 0;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  const sun = air.sun;
+  sun.castShadow = level > 0;
+  sun.shadow.mapSize.setScalar([512, 1024, 2048, 2048, 4096][level]);
+  Object.assign(sun.shadow.camera, {
+    left: -17,
+    right: 17,
+    top: 17,
+    bottom: -17,
+    near: 0.1,
+    far: 96,
+  });
+  sun.shadow.normalBias = 0.018;
+  sun.shadow.bias = -0.00009;
+  const player = actor(scene, w.animal),
+    land = landscape(w, scene, level),
+    others = new Map();
+  const npc = w.fauna.map((a, i) => actor(scene, a.kind, i));
+  const meals = foodSites.map((site) => {
+    const m = new T.Mesh(
+      new T.SphereGeometry(1, 12, 8),
+      new T.MeshStandardMaterial({ color: 0x94aeb6 }),
+    );
+    m.scale.set(0.3, 0.086, 0.13);
+    m.position.set(site.x, 1.605, site.z);
+    scene.add(m);
+    return m;
+  });
+  const shade = new T.Mesh(
+    new T.PlaneGeometry(1.46, 1.46).rotateX(-Math.PI / 2),
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { opacity: { value: 0.54 } },
+      vertexShader:
+        "varying vec2 v;void main(){v=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+      fragmentShader:
+        "varying vec2 v;uniform float opacity;void main(){gl_FragColor=vec4(.12,.066,.01,opacity*exp(-dot(v,v)*30.));}",
+    }),
+  );
+  scene.add(shade);
+  let scale = [0.68, 0.82, 1, 1.35, 1.85][level];
+  function resize() {
+    renderer.setPixelRatio(Math.min(devicePixelRatio, scale));
+    renderer.setSize(innerWidth, innerHeight, false);
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+  }
+  resize();
+  const view = {
+    yaw: w.p.yaw,
+    pitch: 0.165,
+    first: false,
+    zoom: 1,
+    resize,
+    project(a) {
+      const v = new V(a.x, a.y + 0.46, a.z).project(camera);
+      return v.z > 1 || v.z < -1 ? null : [(v.x + 1) * 50, (1 - v.y) * 50];
+    },
+    adapt(fps) {
+      if (fps < 30 && scale > 0.58 && settings.adaptive) {
+        scale = Math.max(0.58, scale - 0.1);
+        resize();
+      }
+    },
+    frame(dt, peers) {
+      const p = w.p,
+        s = species[w.animal],
+        t = w.time;
+      player.move(p, dt, t);
+      player.root.visible = !view.first;
+      const floor = surface(w, p.x, p.z, p.y);
+      shade.position.set(p.x, floor + 0.017, p.z);
+      shade.material.uniforms.opacity.value =
+        0.54 * clamp(1 - (p.y - floor) * 0.78);
+      shade.visible = !view.first;
+      land.update();
+      for (let i = 0; i < npc.length; i++) {
+        const a = w.fauna[i],
+          m = npc[i];
+        m.root.visible =
+          a.rest <= 0 &&
+          distance(p, a) < (a.kind === "rat" ? 20 : level * 12 + 31);
+        if (m.root.visible) m.move(a, dt, t);
+      }
+      meals.forEach((m, i) => (m.visible = !(w.eaten[i] > w.time)));
+      for (const [key, item] of others)
+        if (!peers.has(key)) {
+          item.actor.dispose();
+          others.delete(key);
+        }
+      for (const [key, a] of peers) {
+        if (!others.has(key))
+          others.set(key, { actor: actor(scene, a.kind), p: { ...a } });
+        const item = others.get(key),
+          b = item.p;
+        const f = 1 - Math.exp(-dt * 17);
+        for (const k of ["x", "y", "z"]) b[k] += (a[k] - b[k]) * f;
+        b.yaw +=
+          Math.atan2(Math.sin(a.yaw - b.yaw), Math.cos(a.yaw - b.yaw)) * f;
+        b.speed = a.speed;
+        item.actor.move(b, dt, t);
+      }
+      const yaw = view.yaw,
+        pitch = view.pitch,
+        dist = s.view * view.zoom;
+      const direction = new V(
+        Math.sin(yaw) * Math.cos(pitch),
+        -Math.sin(pitch),
+        -Math.cos(yaw) * Math.cos(pitch),
+      );
+      const target = new V(
+        p.x,
+        p.y + (view.first ? s.height * 0.88 : s.height * 0.87 + 0.22),
+        p.z,
+      );
+      if (view.first) camera.position.copy(target);
+      else {
+        const dest = target.clone();
+        for (let i = 1; i <= 18; i++) {
+          const next = target
+            .clone()
+            .addScaledVector(direction, (-dist * i) / 18);
+          if (surface(w, next.x, next.z, next.y, 0.02) > next.y - 0.075) break;
+          dest.copy(next);
+        }
+        camera.position.copy(dest);
+      }
+      camera.lookAt(camera.position.clone().add(direction));
+      camera.updateMatrixWorld();
+      air.update(w, camera, dt);
+      renderer.render(scene, camera);
+    },
+    dispose() {
+      player.dispose();
+      npc.forEach((m) => m.dispose());
+      others.forEach((a) => a.actor.dispose());
+      const mats = new Set();
+      scene.traverse((m) => {
+        if (m.geometry) m.geometry.dispose();
+        if (m.isInstancedMesh) m.dispose();
+        if (m.material) mats.add(m.material);
+      });
+      for (const m of mats) {
+        m.map?.dispose();
+        m.normalMap?.dispose();
+        m.dispose();
+      }
+      land.dispose();
+      sun.shadow.dispose();
+      renderer.dispose();
+    },
+  };
+  try {
+    await player.ready;
+    await Promise.all(npc.map((a) => a.ready));
+  } catch (e) {
+    view.dispose();
+    throw e;
+  }
+  return view;
+}

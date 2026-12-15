@@ -51,7 +51,7 @@ export function populate(w) {
   for (let i = 0; i < 14 * w.density; i++)
     add("falcon", r() * 50 - 20, r() * 44 - 44);
   if (w.people)
-    for (let i = 0; i < 11; i++)
+    for (let i = 0; i < 7; i++)
       add("human", i % 2 ? 1.55 : -1.55, -3 - r() * 27);
 }
 export const concealed = (w) =>

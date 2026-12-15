@@ -91,7 +91,7 @@ export const defaults = {
   animal: "cat",
   place: "Rooftops",
   scenario: 0,
-  hour: 6.9,
+  hour: 6.76,
   weather: "Clear",
   seed: 2417,
   density: 1,

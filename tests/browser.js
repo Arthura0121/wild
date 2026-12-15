@@ -92,12 +92,21 @@ try {
   await click("start");
   await playing();
   await page.waitForFunction(
-    () => document.getElementById("weather").textContent.match(/[1-9]\d* FPS/),
+    () =>
+      document.getElementById("conditions").textContent.match(/[1-9]\d* FPS/),
     null,
     { timeout: 60000 },
   );
   await shot("roofs");
-  console.log("First sample", await page.locator("#weather").innerText());
+  await key("m");
+  await page.waitForSelector("#poi2");
+  await shot("map");
+  await click("poi2");
+  await page.waitForFunction(() =>
+    document.getElementById("objective").textContent.includes("Temple of dawn"),
+  );
+
+  console.log("First sample", await page.locator("#conditions").innerText());
   await key("k");
   await page.locator("#note").getByText("World saved").waitFor();
   const first = await saved();
@@ -127,10 +136,11 @@ try {
   await page.locator("#note").getByText("World saved").waitFor();
   const loaded = await saved();
   assert.equal(loaded.id, after.id);
+  assert.equal(loaded.track, 2);
   assert.ok(Math.abs(loaded.p.z - after.p.z) < 1.5);
   console.log("Restored", loaded.p.z);
   await page.waitForTimeout(2300);
-  console.log("Second sample", await page.locator("#weather").innerText());
+  console.log("Second sample", await page.locator("#conditions").innerText());
   for (const file of [
     "cat.glb",
     "hound.glb",
@@ -145,7 +155,9 @@ try {
       file,
     );
   assert.deepEqual(errors, []);
-  console.log("Passed. Assets:", [...new Set(assets)]);
+  console.log("Passed. Assets:", [
+    ...new Set(assets.filter((s) => s.startsWith("/"))),
+  ]);
 } finally {
   await browser?.close();
   server?.close();

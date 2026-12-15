@@ -734,3 +734,20 @@ kbd {
     padding: 6px 0;
   }
 }
+
+#touch #call {
+  position: absolute;
+  right: 116px;
+  bottom: 0;
+}
+#touch #call[hidden] {
+  display: none;
+}
+#action {
+  pointer-events: none;
+}
+@media (pointer: coarse) and (max-height: 540px) {
+  #action {
+    bottom: 36%;
+  }
+}

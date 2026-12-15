@@ -117,6 +117,54 @@ try {
   await key("h");
   await page.waitForTimeout(850);
   await shot("portrait");
+  await key("h");
+  await exit();
+  await click("play");
+  await enter();
+  const approach = async (direction, label) => {
+    await page.keyboard.down(direction);
+    await page.locator("#action").getByText(label).waitFor({ timeout: 10000 });
+    await page.keyboard.up(direction);
+    await page.waitForTimeout(230);
+  };
+  await approach("w", "Greet the kitten");
+  await shot("kitten");
+  await key("e");
+  await approach("w", "Take fish for the kitten");
+  await key("e");
+  await page.waitForTimeout(180);
+  data = await saved();
+  assert.equal(data.kit.stage, 2);
+  await exit();
+  await click("load");
+  await click("go0");
+  await page.waitForSelector("#pause");
+  await approach("s", "Share your catch");
+  await key("e");
+  await page.waitForTimeout(1700);
+  await key("f");
+  await hold(["w"], 1100);
+  data = await saved();
+  assert.equal(data.kit.stage, 3);
+  assert.ok(data.callUntil > data.time);
+  console.log("Rescued Miu, including mid-trip reload and hunt");
+  await exit();
+  await click("play");
+  await page.selectOption("#animal", "falcon");
+  await enter();
+  await key("f");
+  await page.waitForFunction(() =>
+    document.getElementById("objective").textContent.includes("Gate 1/8"),
+  );
+  await page.waitForTimeout(430);
+  await shot("course");
+  await page.waitForFunction(() =>
+    document.getElementById("objective").textContent.includes("Gate 2/8"),
+  );
+  data = await saved();
+  assert.equal(data.race.gate, 1);
+  assert.equal(data.race.active, true);
+  console.log("Crossed first sun disc", data.race.elapsed);
   assert.deepEqual(errors, []);
   console.log(
     "Validated all three species, scenarios, survival, save import and weather controls.",

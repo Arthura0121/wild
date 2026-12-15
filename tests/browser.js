@@ -147,6 +147,8 @@ try {
     "rat.glb",
     "croc.glb",
     "nile.webp",
+    "reeds.webp",
+    "nile-surfaces.webp",
     "rough_plaster_03-diff.webp",
     "aerial_beach_01-nor_gl.webp",
   ])

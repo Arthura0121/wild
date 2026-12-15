@@ -181,7 +181,7 @@ export function menu(api) {
     show(
       "New world",
       `<div class="tabs">${modes.map((m) => `<button class="${cfg.mode === m ? "active" : ""}" aria-pressed="${cfg.mode === m}">${m}</button>`).join("")}</div>
- <p>${cfg.mode === "Free Roam" ? "Explore the valley at your own pace, without hunger or injury." : cfg.mode === "Survival" ? "Find food and water. Watch your stamina and keep clear of crocodiles and hounds." : scenarios[cfg.scenario].text}</p>
+ <p>${cfg.mode === "Free Roam" ? "Listen for a kitten in the market, or race above the Nile as a falcon. Hunger and danger are off." : cfg.mode === "Survival" ? "Find food and water. Watch your stamina and keep clear of crocodiles and hounds." : scenarios[cfg.scenario].text}</p>
  ${
    cfg.mode === "Scenarios"
      ? select(
@@ -261,7 +261,8 @@ export function menu(api) {
       ["Space", "Jump, climb or fly up"],
       ["C", "Stalk, hide or dive"],
       [settings.layout === "ZQSD" ? "A" : "Q", "Track prey & water"],
-      ["E", "Catch, eat or drink"],
+      ["E", "Interact, catch, eat or drink"],
+      ["F", "Free Roam · Call, hunt or toggle flight trial"],
       ["V / H", "Change camera / hide HUD"],
       ["M", "Valley map"],
       ["K / Esc", "Save / pause"],

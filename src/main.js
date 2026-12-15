@@ -1,3 +1,4 @@
+import { objective } from "./encounters.js";
 import "./theme.css";
 import {
   menu,
@@ -84,7 +85,9 @@ async function start(world, room = null) {
   sound(settings.sound);
   client = room;
   w = world;
+  if (client) w.shared = true;
   populate(w);
+  $("call").hidden = !!client || w.mode !== "Free Roam";
   hidden = false;
   intro = world.time + 11;
   nextSave = world.time + 30;
@@ -134,6 +137,7 @@ function controls(dt) {
     up: down("Space"),
     down: down("KeyC"),
     act: pressed.has("KeyE"),
+    skill: pressed.has("KeyF"),
     sense: down(sense),
     fast:
       down("ShiftLeft") ||
@@ -271,7 +275,9 @@ function hud(sense) {
     if (xy && xy[0] > 3 && xy[0] < 97 && xy[1] > 5 && xy[1] < 99)
       markers += `<span style="left:${xy[0]}%;top:${xy[1]}%">${label} ${d} m ◇</span>`;
   }
-  let target = points[w.track];
+  const event = objective(w, sense);
+  let target = points[w.track] || event.target;
+  if (event.message) message = event.message;
   if (w.mode === "Scenarios" && !target) {
     if (w.complete) message = "Journey complete";
     else if (w.scenario)
@@ -287,7 +293,17 @@ function hud(sense) {
       "  ·  " +
       Math.round(distance(p, target)) +
       " m";
-    guide({ ...target, y: surface(w, target.x, target.z) + 1 }, "");
+    if (
+      (!event.target ||
+        target !== event.target ||
+        sense ||
+        distance(p, target) < 6) &&
+      !action?.kit
+    )
+      guide(
+        { ...target, y: target.y ?? surface(w, target.x, target.z) + 1 },
+        "",
+      );
   }
   if (sense) {
     const radius = w.animal === "hound" ? 48 : w.animal === "falcon" ? 68 : 24;
@@ -332,13 +348,18 @@ function loop(now) {
   last = now;
   const dt = Math.min(0.12, duration);
   const input = controls(dt);
+  if (input.skill && w.race && !w.race.active) {
+    input.yaw = view.yaw = 0;
+    view.pitch = 0.09;
+    w.track = null;
+  }
   const steps = Math.ceil(dt * 60);
   for (let k = 0; k < steps; k++) {
     step(w, input, dt / steps, hidden ? () => {} : tell);
-    input.jump = input.act = false;
+    input.jump = input.act = input.skill = false;
   }
   pressed.clear();
-  audio(w, dt);
+  audio(w, dt, view.yaw);
   if (client) {
     client.send(w.p);
     if (!lost) w.hour = (6.76 + client.seconds / 135) % 24;

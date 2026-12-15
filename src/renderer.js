@@ -1,3 +1,4 @@
+import { life, fish } from "./life.js";
 import { lanterns } from "./lanterns.js";
 import * as T from "three";
 import { optics } from "./optics.js";
@@ -187,11 +188,7 @@ export async function createView(w, canvas, settings) {
     return avatar;
   }
   const meals = foodSites.map((site) => {
-    const m = new T.Mesh(
-      new T.SphereGeometry(1, 12, 8),
-      new T.MeshStandardMaterial({ color: 0x94aeb6 }),
-    );
-    m.scale.set(0.3, 0.086, 0.13);
+    const m = fish();
     m.position.set(site.x, surface(w, site.x, site.z, 1) + 0.355, site.z);
     scene.add(m);
     return m;
@@ -209,6 +206,7 @@ export async function createView(w, canvas, settings) {
     }),
   );
   scene.add(shade);
+  const events = life(scene, w, spawn, player, shade);
   const contact = new T.InstancedMesh(
     shade.geometry,
     shade.material.clone(),
@@ -261,6 +259,7 @@ export async function createView(w, canvas, settings) {
         0.54 * clamp(1 - (p.y - floor) * 0.78);
       shade.visible = !view.first;
       land.update();
+      events.update(dt);
       contact.count = 0;
       for (let i = 0; i < npc.length; i++) {
         const a = w.fauna[i],
@@ -351,6 +350,7 @@ export async function createView(w, canvas, settings) {
       lens.render(scene, sun, w, view.first ? 2 : dist);
     },
     dispose() {
+      events.dispose?.();
       player.dispose();
       npc.forEach((m) => m.dispose());
       others.forEach((a) => a.actor.dispose());

@@ -1,4 +1,12 @@
 import {
+  basket,
+  prepare,
+  updateEncounter,
+  encounterAction,
+  friend,
+  skill,
+} from "./encounters.js";
+import {
   bank,
   shore,
   ground,
@@ -12,7 +20,7 @@ import {
 } from "./world.js";
 export const foodSites = [
   [-1.96, -6],
-  [1.92, -14],
+  [basket.x, basket.z],
   [-1.95, -20],
   [1.96, -28],
   [-2, -13],
@@ -20,6 +28,7 @@ export const foodSites = [
   [-2, -27],
 ].map(([x, z]) => ({ x, z }));
 export function populate(w) {
+  prepare(w);
   if (w.fauna.length) return;
   const r = random(w.seed);
   function add(kind, x, z) {
@@ -240,6 +249,8 @@ function wildlife(w, dt, notify) {
   }
 }
 export function nearby(w) {
+  const special = encounterAction(w);
+  if (special) return special;
   const p = w.p;
   const rat = w.fauna.find(
     (a) =>
@@ -266,11 +277,17 @@ export function interact(w, notify) {
     notify("Move closer to a rat, a fish basket or the river.");
     return;
   }
+  if (action.kit) {
+    if (w.kit.stage === 1) w.eaten[1] = w.time + 90;
+    friend(w, notify);
+    return;
+  }
   if (action.rat) {
     action.rat.rest = 42;
     w.caught++;
     w.p.food = clamp(w.p.food + 35, 0, 100);
-    notify("Rat caught  ·  " + w.caught);
+    if (w.kit?.stage === 1) friend(w, notify, "rat");
+    else notify("Rat caught  ·  " + w.caught);
   } else if (action.n !== undefined) {
     w.eaten[action.n] = w.time + 90;
     w.p.food = clamp(w.p.food + 25, 0, 100);
@@ -305,6 +322,7 @@ export function step(w, input, dt, notify = () => {}) {
     (p.stalk ? 1.25 : sprint ? s.run : s.speed) *
     (wet ? 0.5 : 1) *
     (w.weather === "Sandstorm" ? 0.8 : 1);
+  if (input.skill) skill(w, notify);
   const m = Math.hypot(input.x, input.z),
     a = Math.atan2(input.x, input.z) + input.yaw;
   const blend = 1 - Math.exp(-dt * (bird ? 4 : 11));
@@ -384,6 +402,7 @@ export function step(w, input, dt, notify = () => {}) {
       )
         w.progress++;
     }
+  updateEncounter(w, dt, notify);
   if (w.mode === "Scenarios" && w.scenario) w.progress = Math.min(3, w.caught);
   if (w.progress === 3 && !w.complete) {
     w.complete = true;

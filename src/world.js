@@ -276,6 +276,40 @@ export function restore(data) {
       ].every((k) => finite(a[k], 1e8))
     )
       throw Error("Invalid wildlife");
+  // Earlier saves have no encounter data. populate() supplies their defaults.
+  const k = w.kit,
+    r = w.race;
+  if (
+    k !== undefined &&
+    (!k ||
+      w.mode !== "Free Roam" ||
+      w.animal === "falcon" ||
+      ![0, 1, 2, 3].includes(k.stage) ||
+      (k.meal !== undefined && !["fish", "rat"].includes(k.meal)) ||
+      !["x", "y", "z", "yaw"].every((a) => finite(k[a], 1e8)) ||
+      !finite(k.hunt ?? 0, 10) ||
+      !finite(k.eating ?? 0, 10))
+  )
+    throw Error("Invalid companion");
+  if (
+    r !== undefined &&
+    (!r ||
+      w.mode !== "Free Roam" ||
+      w.animal !== "falcon" ||
+      !Number.isInteger(r.gate) ||
+      r.gate < 0 ||
+      r.gate > 8 ||
+      (r.active && r.gate === 8) ||
+      typeof r.active !== "boolean" ||
+      !finite(r.elapsed, 1e10) ||
+      r.elapsed < 0 ||
+      !finite(r.best, 1e10) ||
+      r.best < 0)
+  )
+    throw Error("Invalid flight trial");
+  if (w.callUntil !== undefined && !finite(w.callUntil, 1e10))
+    throw Error("Invalid call");
+  delete w.shared;
   w.complete = w.progress === 3;
   w.blocks = settlement(w.seed);
   return w;

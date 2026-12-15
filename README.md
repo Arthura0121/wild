@@ -6,6 +6,16 @@ Start as a cat on a rooftop at dawn. Follow the stalls downhill to catch rats, c
 
 [![Gameplay from the starting roof looking over the market, temple, pyramids and river](docs/images/roofs.webp)](https://arthura0121.github.io/wild/)
 
+## What to try in 0.3
+
+**Meet Miu.** In solo Free Roam as a cat or hound, walk straight off the starting roof and approach the little cat on the right. Press E to greet it. Catch a rat or collect a fish from the marked stall on the right, then bring it back and press E. Miu follows you once fed. Press F near prey to send Miu after a rat. Hold Q to locate your companion.
+
+**Fly the Nile run.** Pick the falcon in solo Free Roam. Press F to launch over the river. Fly through the eight gold discs. Steer with W and A or D together, climb with Space, dive with C and sprint with Shift. The first gate is lined up for a glide. Press F to cancel an attempt or launch again after a miss. Your best time travels with this save.
+
+| A flight over the Nile | Riverbank at sunrise |
+| --- | --- |
+| ![Falcon approaching the first gate](docs/images/course.webp) | ![Cat in riverbank plants](docs/images/river.webp) |
+
 ## First visit
 
 Use a current WebGL 2 browser with hardware acceleration enabled. Choose **Play → Free Roam → Enter world** to try the default cat. Hold W to walk off the front edge of the roof. Turn around, run against the wall and hold Space to climb. Press M and choose a destination to get a direction and distance. No player account, installation or multiplayer service is required for solo play.
@@ -33,17 +43,18 @@ The **Nile cat** climbs walls. The **desert hound** sprints faster and detects n
 | Space | Jump. Hold against a wall as a cat to climb. Hold as a falcon to gain altitude. |
 | C | Stalk on foot, dive or land in flight |
 | Q | Hold to sense prey, predators and water. Use A on the ZQSD layout. |
-| E | Catch a nearby rat, eat fish or drink when the prompt appears |
+| E | Greet or feed Miu, catch a nearby rat, collect fish or drink when prompted |
+| F | In solo Free Roam, call out and scatter prey, hunt with Miu or start and stop the falcon trial |
 | V / H | Switch first- and third-person views / hide or restore the HUD |
 | M | Open the valley map. Select a landmark to track it, then select it again to clear it. |
 | K | Save the current solo world |
 | Escape | Pause, return from a panel or resume |
 
-Touch controls include a movement stick, drag to look, action buttons and pause. Push the stick to its edge to sprint. Keyboard and mouse provide the full control set. The menu includes sound, fullscreen, camera sensitivity, larger HUD text and a frame counter. Start with **Low** or **Medium** on slower devices. **High**, **Ultra** and **Cinematic** raise the render budget. Adaptive resolution can reduce pixel density on slow frames.
+Touch controls include a movement stick, drag to look, action buttons and pause. Push the stick to its edge to sprint. Keyboard and mouse provide the full control set. The menu includes sound, fullscreen, camera sensitivity, larger HUD text and a frame counter. Start with **Low** or **Medium** on slower devices. **High**, **Ultra** and **Cinematic** raise the render budget. Medium and above enable shadows and, on compatible GPUs, depth-based shading and sun shafts. Low uses a simpler lighting path. Adaptive resolution can reduce pixel density on slow frames.
 
 ## Saves and privacy
 
-Solo play runs in the browser. It keeps up to 16 worlds in local storage, including player state, seed, wildlife memory, food cooldowns and discoveries. It saves about every 30 simulated seconds, on page hide and on **Save and exit**. Press K or use the pause menu for a manual save. Use **Export** to back up a world and **Load World → Import world** to restore a JSON file to a new slot. A different browser, device or website origin has separate saves. Clearing site data can remove them. Room progress is transient.
+Solo play runs in the browser. It keeps up to 16 worlds in local storage, including player state, seed, wildlife memory, food cooldowns, discoveries, companions and flight trial records. Worlds saved in 0.2 remain playable. Start a new world to meet the new stallholders and porters. It saves about every 30 simulated seconds, on page hide and on **Save and exit**. Press K or use the pause menu for a manual save. Use **Export** to back up a world and **Load World → Import world** to restore a JSON file to a new slot. A different browser, device or website origin has separate saves. Clearing site data can remove them. Room progress is transient.
 
 ## Development
 
@@ -60,14 +71,14 @@ Open the local URL Vite prints. Run `npm run server` in another terminal only wh
 
 | Command | Purpose |
 | --- | --- |
-| `npm test` | Determinism, movement, survival, saves, navigation, exhaustion and real WebSocket isolation |
+| `npm test` | Determinism, movement, survival, saves, navigation, exhaustion, paw motion, Miu, all eight flight gates and real WebSocket isolation |
 | `npm run build` | Static production site in `dist/` with relative URLs |
 | `npm run preview` | Serve the current production directory locally |
 | `npm run smoke` | Serve the production build under `/wild/` and play it in Chrome. Checks asset loads, no solo WebSocket, controls, HUD, waypoint and save restoration. |
-| `npm run test:journey` | With the dev server running, check all three species, flight, survival, weather, export and import. |
+| `npm run test:journey` | With the dev server running, check all three species, flight, survival, weather, export, import, the kitten rescue and the first flight gate. |
 | `npm run test:rooms` | With the dev server running, start a temporary local room server and test a shared invite with two Chrome clients. |
 
-Local browser tests use installed Google Chrome. The smoke test on Actions uses Playwright Chromium. The two extended checks default to `http://127.0.0.1:5173/`. Set `SITE` to a different base URL including its trailing slash. Set `SHOTS` to a screenshot directory outside the repo for optional captures.
+Local browser tests use installed Google Chrome. The smoke test on Actions uses Playwright Chromium. The two extended checks default to `http://127.0.0.1:5173/`. Set `SITE` to a different base URL including its trailing slash. Set `SHOTS` to a screenshot directory outside the repo for optional captures. Set `GRAPHICS=Low` or `GRAPHICS=Ultra` to change the smoke test preset.
 
 ```sh
 SITE=https://arthura0121.github.io/wild/ npm run smoke

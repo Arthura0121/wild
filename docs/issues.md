@@ -10,5 +10,8 @@
 | W06 | Clear browser data, switch origin or block site storage | Local worlds can disappear or fail to save. Export a JSON backup before clearing data. |
 | W07 | Run the game on an older phone or with graphics acceleration disabled | The 3D view requires WebGL 2. Try Low, enable adaptive resolution or use a hardware-accelerated browser. Mobile controls have a smaller feature set than keyboard and mouse. |
 | W08 | Enter the river | Movement slows and characters stay near the surface. There is no underwater simulation or boat boarding. Water uses procedural sun and sky highlights. |
+| W09 | Follow a steep wall or turn tightly with Miu | The kitten follows recent movement and can cut corners or clip through props. If left far behind, Miu catches up by reappearing near you. |
+| W10 | Load a world saved before 0.3 | The existing population is preserved. Start a new world for the new merchant and porter roles. The companion and flight trial are available in existing solo Free Roam worlds. |
+| W11 | Time a run or pause during flight | The clock measures simulation time. Pausing stops it and a slow device can extend the real duration. Records are local to one save. |
 
 [Report a problem](https://github.com/Arthura0121/wild/issues) with the browser, device, graphics preset, seed, species, mode and steps to reproduce. Keep private room links and personal information out of reports.

@@ -7,8 +7,8 @@
 - [Aerial Beach 01](https://polyhaven.com/a/aerial_beach_01) and [Rough Plaster 03](https://polyhaven.com/a/rough_plaster_03) diffuse and OpenGL normals from Poly Haven, [CC0](https://polyhaven.com/license).
 - Models use Meshopt geometry and WebP textures, processed with glTF Transform. Secondary models use reduced triangle counts. Animation, terrain, architecture, plants, birds, boats and sound are generated in code.
 - [Menu image and generation prompt](docs/art.md). Original generated title art for WILD. No outside stock art or commercial game assets.
+- [In-worldsurface and botanical atlas credits and prompts](docs/art.md#in-world-materials). These original generated materials are included for use in WILD.
 
 ## Software and type
 
 Three.js and meshoptimizer use the MIT license. Cinzel and Manrope are distributed by Fontsource under the SIL Open Font License. See [bundled notices](public/licenses/). The optional Node server depends on [ws](https://github.com/websockets/ws/blob/master/LICENSE), MIT. Development tools retain their upstream licenses.
-- [In-world surface and botanical atlas credits and prompts](docs/art.md#in-world-materials). These original generated materials are included for use in WILD.

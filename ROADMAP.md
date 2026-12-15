@@ -21,10 +21,19 @@ The first chapter follows small animals in a fictional Nile settlement. The simu
 - [x] Prioritize the player's model, stream other wildlife, align terrain edges and add ground shadows.
 - [x] Refine the roof, palms, falcon and residents. Extend browser coverage for navigation, rooms and save import.
 
+## Version 0.3
+
+- [x] Animate the legs, spine and tail from travel distance and soften landings and turns.
+- [x] Give falcons independent wing strokes, glides and banked turns.
+- [x] Add carved stonework, woven shade cloth, reeds, moving sails, lamps and sun shafts.
+- [x] Add reactive flocks, merchants and porters in the settlement.
+- [x] Add Miu's rescue, companion hunting and a repeatable falcon course with a saved best time.
+- [x] Test save compatibility, hunting, flight records and the new assets in a production build.
+
 ## Next milestones
 
 1. **Movement and camera**. Improve paw placement, landing, bank transitions and collision with props. Add a regression route through narrow alleys.
-2. **Life in the settlement**. Give residents occupations and schedules, give predators longer memories and replace the current population recycling with persistent habitat populations.
+2. **Life in the settlement**. Expand resident routines to include trading and home life, give predators longer memories and replace the current population recycling with persistent habitat populations.
 3. **Water and flight**. Add bank-dependent water color, more natural feather motion, diving, currents and wind-driven gliding.
 4. **Shared simulation**. Move wildlife, resource ownership and survival decisions to the room server. Add reconnect and opt-in persistence before public sessions.
 5. **More worlds**. Move the Nile-specific placement rules into a region module, then develop the next habitat and its own locomotion, resources and historical setting.

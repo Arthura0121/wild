@@ -1,3 +1,4 @@
+import { doves } from "./doves.js";
 import { life, fish } from "./life.js";
 import { lanterns } from "./lanterns.js";
 import * as T from "three";
@@ -180,8 +181,8 @@ export async function createView(w, canvas, settings) {
     others = new Map();
   // Prioritize the player mesh. Nearby animals stream in as they enter view range.
   const npc = Array(w.fauna.length);
-  function spawn(kind, index) {
-    const avatar = actor(scene, kind, index);
+  function spawn(kind, index, role) {
+    const avatar = actor(scene, kind, index, role);
     avatar.ready.catch((error) =>
       console.warn("Wildlife asset unavailable", kind, error),
     );
@@ -206,6 +207,7 @@ export async function createView(w, canvas, settings) {
     }),
   );
   scene.add(shade);
+  const flock = doves(scene, w);
   const events = life(scene, w, spawn, player, shade);
   const contact = new T.InstancedMesh(
     shade.geometry,
@@ -260,13 +262,14 @@ export async function createView(w, canvas, settings) {
       shade.visible = !view.first;
       land.update();
       events.update(dt);
+      flock(peers);
       contact.count = 0;
       for (let i = 0; i < npc.length; i++) {
         const a = w.fauna[i],
           d = distance(p, a);
         const visible =
           a.rest <= 0 && d < (a.kind === "rat" ? 20 : level * 12 + 31);
-        if (!npc[i] && visible) npc[i] = spawn(a.kind, i);
+        if (!npc[i] && visible) npc[i] = spawn(a.kind, i, a.role);
         if (!npc[i]) continue;
         npc[i].root.visible = visible;
         if (!visible) continue;

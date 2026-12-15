@@ -140,3 +140,9 @@ export function audio(w, dt, yaw = 0) {
       );
   }
 }
+
+export function flutter() {
+  if (!ctx) return;
+  for (let i = 0; i < 9; i++)
+    note(0, 0, 0.032 * (1 - i / 11), 0.142, i % 2 ? -0.5 : 0.5, i * 0.071);
+}

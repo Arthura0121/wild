@@ -84,7 +84,8 @@ try {
   await shot("phone");
   await page.setViewportSize({ width: 1360, height: 800 });
   await click("settings");
-  if (process.env.CI) await page.selectOption("#graphics", "Low");
+  if (process.env.CI || process.env.GRAPHICS)
+    await page.selectOption("#graphics", process.env.GRAPHICS ?? "Low");
   await page.check("#stats");
   await click("apply");
   await click("play");

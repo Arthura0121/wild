@@ -147,50 +147,85 @@ function winged(root, id) {
       f;
   };
 }
-function person(root, id) {
+function person(root, id, role) {
+  const seller = role === "seller",
+    porter = role === "porter";
+  const head = new T.Group();
+  root.add(head);
+  head.position.y = 1.46;
+  const face = (color, x, y, z, ...dims) =>
+    part(head, color, x, y - 1.46, z, ...dims);
+  root.rotation.order = "YXZ";
   const skin = [0x834725, 0x9a5430, 0x69371e][id % 3],
     cloth = [0xe6c49d, 0x49716f, 0xefdab1, 0xb57544][id % 4];
-  part(root, skin, 0, 1.57, 0, 0.102, 0.14, 0.118);
-  part(root, 0x2d1e18, 0, 1.64, -0.018, 0.113, 0.105, 0.127);
+  face(skin, 0, 1.57, 0, 0.102, 0.14, 0.118);
+  face(0x2d1e18, 0, 1.64, -0.018, 0.113, 0.105, 0.127);
   for (const s of [-1, 1]) {
-    part(root, skin, 0.098 * s, 1.565, 0, 0.017, 0.031, 0.02);
-    part(root, 0x29160e, 0.043 * s, 1.592, 0.103, 0.016, 0.007, 0.009);
-    part(root, 0x412315, 0.042 * s, 1.614, 0.101, 0.028, 0.005, 0.005);
+    face(skin, 0.098 * s, 1.565, 0, 0.017, 0.031, 0.02);
+    face(0x29160e, 0.043 * s, 1.592, 0.103, 0.016, 0.007, 0.009);
+    face(0x412315, 0.042 * s, 1.614, 0.101, 0.028, 0.005, 0.005);
   }
-  part(root, skin, 0, 1.566, 0.111, 0.016, 0.028, 0.022);
-  part(root, 0x542718, 0, 1.528, 0.11, 0.024, 0.004, 0.006);
-  part(root, id % 2 ? 0xe7c489 : 0x986738, 0, 1.66, 0, 0.121, 0.032, 0.14);
-  part(root, id % 2 ? 0xe8d5ac : 0xcbaf83, 0, 1.695, 0, 0.119, 0.066, 0.136);
+  face(skin, 0, 1.566, 0.111, 0.016, 0.028, 0.022);
+  face(0x542718, 0, 1.528, 0.11, 0.024, 0.004, 0.006);
+  face(id % 2 ? 0xe7c489 : 0x986738, 0, 1.66, 0, 0.121, 0.032, 0.14);
+  face(id % 2 ? 0xe8d5ac : 0xcbaf83, 0, 1.695, 0, 0.119, 0.066, 0.136);
   part(root, skin, 0, 1.433, 0, 0.073, 0.11, 0.072);
   part(root, id % 3 ? cloth : skin, 0, 1.18, 0, 0.2, 0.32, 0.141);
   const skirt = part(root, cloth, 0, 0.77, 0, 0.2, 0.37, 0.176);
   skirt.geometry = new T.CylinderGeometry(0.87, 1.29, 1.92, 12);
   part(root, 0x774028, 0, 1, 0, 0.193, 0.047, 0.16);
+  part(root, 0xc78d39, 0, 1.39, 0, 0.157, 0.042, 0.121);
+  part(root, 0x2c6369, 0, 1.35, 0, 0.172, 0.033, 0.131);
+  part(root, 0xb17d46, 0, 0.466, 0, 0.244, 0.019, 0.207);
+  if (porter) {
+    part(root, 0xad6039, 0, 1.14, 0.283, 0.166, 0.188, 0.168);
+    part(root, 0xe7a458, 0, 1.24, 0.283, 0.151, 0.018, 0.154);
+    part(root, 0x8c472c, 0, 1.355, 0.283, 0.087, 0.063, 0.086);
+    part(root, 0xab6439, 0, 1.413, 0.283, 0.105, 0.025, 0.103);
+  }
   const limbs = [];
   for (const s of [-1, 1]) {
     const a = joint(root, s * 0.209, 1.36, 0),
       l = joint(root, s * 0.09, 0.62, 0);
-    part(a, 0xa67c39, 0, -0.49, 0, 0.052, 0.029, 0.059);
-    part(a, skin, 0, -0.608, 0, 0.048, 0.077, 0.046);
-    part(a, skin, 0, -0.28, 0, 0.059, 0.344, 0.06);
-    part(l, skin, 0, -0.28, 0, 0.069, 0.326, 0.071);
-    part(l, skin, 0, -0.574, 0.044, 0.062, 0.05, 0.115);
-    limbs.push(a, l);
+    const elbow = joint(a, 0, -0.309, 0.006),
+      knee = joint(l, 0, -0.269, 0);
+    part(a, skin, 0, -0.141, 0, 0.065, 0.19, 0.064);
+    part(a, 0xad8044, 0, -0.221, 0, 0.064, 0.029, 0.066);
+    part(elbow, skin, 0, -0.12, 0, 0.054, 0.168, 0.054);
+    part(elbow, skin, 0, -0.282, 0, 0.045, 0.076, 0.044);
+    part(l, skin, 0, -0.15, 0, 0.073, 0.164, 0.074);
+    part(knee, skin, 0, -0.132, 0, 0.061, 0.178, 0.059);
+    part(knee, skin, 0, -0.303, 0.037, 0.062, 0.049, 0.114);
+    part(knee, 0x774d28, 0, -0.338, 0.037, 0.065, 0.017, 0.122);
+    limbs.push({ a, l, elbow, knee, s });
   }
-  let phase = id;
-  return (t, dt, speed) => {
-    phase += dt * speed * 6.52;
-    root.position.y += 0.023 * Math.sin(phase * 2) * Math.min(speed, 1);
+  let phase = id,
+    work = 0,
+    watch = 0;
+  return (t, dt, speed, p) => {
+    const stride = Math.min(speed, 1.36);
+    phase += dt * stride * 5.23;
+    const f = 1 - Math.exp(-dt * 5);
+    work += ((p.work && seller ? 1 : 0) - work) * f;
+    watch += ((p.watch ? 1 : 0) - watch) * f;
+    head.rotation.y = 0.31 * Math.sin(t * 1.4 + id) * (1 - watch);
+    head.rotation.x = 0.12 + 0.54 * watch + 0.34 * work;
+    root.position.y += 0.027 * Math.sin(phase * 2) * stride;
     root.rotation.z =
-      0.018 * Math.sin(t * 2.16 + id) + 0.035 * Math.cos(phase) * speed;
-    limbs.forEach(
-      (o, i) =>
-        (o.rotation.x =
-          (i === 0 || i === 3 ? 1 : -1) * Math.sin(phase) * 0.32 * speed),
-    );
+      0.012 * Math.sin(t * 2.16 + id) + 0.024 * Math.cos(phase) * stride;
+    for (const { a, l, elbow, knee, s } of limbs) {
+      const beat = s * Math.sin(phase);
+      const reach = work * (0.55 + 0.42 * Math.sin(t * 2.4 + id + s));
+      l.rotation.x = beat * 0.36 * stride;
+      knee.rotation.x = Math.max(0, s * Math.cos(phase)) * 0.52 * stride;
+      a.rotation.x = porter ? -0.29 : -beat * 0.32 * stride - 0.74 * reach;
+      elbow.rotation.x = porter ? -1.39 : -0.16 - 0.86 * reach;
+      elbow.rotation.y = porter ? -s * 0.23 : 0;
+      a.rotation.z = s * (0.07 + reach * 0.1);
+    }
   };
 }
-export function actor(scene, kind, id = 0) {
+export function actor(scene, kind, id = 0, role) {
   const root = new T.Group();
   scene.add(root);
   let animate = () => {},
@@ -198,7 +233,7 @@ export function actor(scene, kind, id = 0) {
     yaw;
   async function init() {
     if (kind === "falcon") animate = winged(root, id);
-    else if (kind === "human") animate = person(root, id);
+    else if (kind === "human") animate = person(root, id, role);
     else {
       const model = await load(kind);
       if (!root.parent) return;

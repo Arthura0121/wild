@@ -59,9 +59,20 @@ export function populate(w) {
   }
   for (let i = 0; i < 14 * w.density; i++)
     add("falcon", r() * 50 - 20, r() * 44 - 44);
-  if (w.people)
-    for (let i = 0; i < 7; i++)
-      add("human", i % 2 ? 1.55 : -1.55, -3 - r() * 27);
+  if (w.people) {
+    for (const [x, z] of [
+      [-2.67, -6.5],
+      [2.58, -14.4],
+      [-2.67, -20.6],
+    ]) {
+      add("human", x, z);
+      w.fauna.at(-1).role = "seller";
+    }
+    for (let i = 0; i < 5; i++) {
+      add("human", i % 2 ? 1.29 : -1.3, -4 - i * 5);
+      if (i === 1 || i === 4) w.fauna.at(-1).role = "porter";
+    }
+  }
 }
 export const concealed = (w) =>
   w.p.stalk &&
@@ -83,6 +94,37 @@ function visible(w, a, b) {
       return false;
   return true;
 }
+function resident(w, a, i, d) {
+  const closed = w.hour < 5.4 || w.hour > 18.5 || w.weather === "Sandstorm";
+  const seller = a.role === "seller",
+    porter = a.role === "porter";
+  const side = Math.sign(a.homeX);
+  // Sellers turn between customers and their produce. Porters walk the
+  // lane, stopping to load and unload before reversing their route.
+  let x = a.homeX,
+    z = a.homeZ;
+  if (closed) {
+    x = side * 2.62;
+    z = seller ? a.homeZ + 0.9 : Math.round(a.homeZ / 7) * 7 + 0.8;
+  } else if (seller) {
+    z += 0.73 * Math.sin(w.time * 0.37 + i);
+  } else if (porter) {
+    z = -16 + 12 * clamp(1.33 * Math.sin(w.time * 0.082 + i), -1, 1);
+  } else {
+    z += 5 * Math.sin(w.time * 0.17 + i);
+  }
+  const pause = !closed && d < 2.45 && Math.abs(a.y - w.p.y) < 1.3;
+  const delta = Math.hypot(x - a.x, z - a.z);
+  a.speed =
+    pause || delta < 0.26 ? 0 : Math.min(delta * 1.7, porter ? 1.26 : 0.87);
+  a.yaw = pause
+    ? Math.atan2(w.p.x - a.x, a.z - w.p.z)
+    : a.speed
+      ? Math.atan2(x - a.x, a.z - z)
+      : (closed ? -side : side) * Math.PI * 0.5;
+  a.work = !closed && !pause && a.speed === 0;
+  a.watch = pause;
+}
 function think(w, a, i, dt, hidden) {
   const p = w.p,
     dist = distance(a, p),
@@ -103,6 +145,7 @@ function think(w, a, i, dt, hidden) {
     a.speed = w.weather === "Sandstorm" ? 3 : 5;
     return;
   }
+  if (man) return resident(w, a, i, dist);
   let threat = null,
     meal = null,
     closest = 20;
@@ -117,44 +160,39 @@ function think(w, a, i, dt, hidden) {
     Math.abs(a.y - p.y) < 1.25 &&
     visible(w, a, p)
   ) {
-    if (prey || man) threat = p;
+    if (prey) threat = p;
     else if (w.animal !== "hound" || croc) meal = p;
   }
-  if (!man)
-    for (const b of w.fauna) {
-      if (b.rest > 0 || b === a) continue;
-      const d = distance(a, b);
-      if (d > 6 * perception || d >= closest) continue;
-      if (
-        prey &&
-        (b.kind === "hound" || b.kind === "croc") &&
-        visible(w, a, b)
-      ) {
-        threat = b;
-        closest = d;
-      }
-      if (prey && b.kind === "rat" && b.fear > 0.83 && d < 1.7) {
-        a.fear = Math.max(a.fear, 0.65);
-        a.yaw = b.yaw;
-      }
-      if (
-        !prey &&
-        !meal &&
-        b.kind === "rat" &&
-        a.hunger > 0.3 &&
-        visible(w, a, b)
-      ) {
-        meal = b;
-        closest = d;
-      }
+  for (const b of w.fauna) {
+    if (b.rest > 0 || b === a) continue;
+    const d = distance(a, b);
+    if (d > 6 * perception || d >= closest) continue;
+    if (prey && (b.kind === "hound" || b.kind === "croc") && visible(w, a, b)) {
+      threat = b;
+      closest = d;
     }
+    if (prey && b.kind === "rat" && b.fear > 0.83 && d < 1.7) {
+      a.fear = Math.max(a.fear, 0.65);
+      a.yaw = b.yaw;
+    }
+    if (
+      !prey &&
+      !meal &&
+      b.kind === "rat" &&
+      a.hunger > 0.3 &&
+      visible(w, a, b)
+    ) {
+      meal = b;
+      closest = d;
+    }
+  }
   if (threat) {
     a.yaw = Math.atan2(a.x - threat.x, threat.z - a.z);
     a.fear = 1;
     a.memory = 20;
     a.dangerX = threat.x;
     a.dangerZ = threat.z;
-    a.speed = man ? 1.4 : 2.6;
+    a.speed = 2.6;
   } else if (meal) {
     a.yaw = Math.atan2(meal.x - a.x, a.z - meal.z);
     a.speed = croc ? 2.3 : 3.65;
@@ -173,8 +211,8 @@ function think(w, a, i, dt, hidden) {
     a.yaw = Math.atan2(site.x - a.x, a.z - site.z);
     a.speed = distance(a, site) > 0.55 ? 0.95 : 0;
     if (!a.speed) a.hunger = 0;
-  } else if (distance(a, { x: a.homeX, z: a.homeZ }) > 7 || man) {
-    const targetZ = a.homeZ + (man ? Math.sin(w.time * 0.13 + i) * 5 : 0);
+  } else if (distance(a, { x: a.homeX, z: a.homeZ }) > 7) {
+    const targetZ = a.homeZ;
     a.yaw = Math.atan2(a.homeX - a.x, a.z - targetZ);
     a.speed = Math.hypot(a.homeX - a.x, targetZ - a.z) > 0.4 ? 0.8 : 0;
   } else if (a.memory > 0 && Math.hypot(a.x - a.dangerX, a.z - a.dangerZ) < 3) {

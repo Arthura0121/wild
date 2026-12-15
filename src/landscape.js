@@ -304,6 +304,12 @@ function architecture(w, scene, mats) {
             0.09,
           );
       b.box(wood, x, 1.94, z, 1.12, 0.18, 3.6);
+      for (const side of [-1, 1]) {
+        for (const end of [-1, 1])
+          b.box(wood, x + side * 0.46, 1.46, z + end * 1.62, 0.11, 0.92, 0.13);
+        b.box(wood, x + side * 0.46, 1.48, z, 0.07, 0.09, 3.35);
+        b.box("#96613a", x + side * 0.55, 1.92, z, 0.033, 0.038, 3.58);
+      }
       for (let j = -1; j <= 1; j++) {
         b.cyl("#b57a42", x, 2.12, z + j, 0.43, 0.32, 0.26);
         for (let a = 0; a < 12; a++)

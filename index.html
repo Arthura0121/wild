@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#161510" />
+    <meta
+      name="description"
+      content="Play WILD, a 3D animal life simulator in ancient Egypt. Explore the Nile as a cat, a hound or a falcon."
+    />
+    <title>WILD — The Nile Valley</title>
+    <link rel="icon" href="./emblem.svg" type="image/svg+xml" />
+    <link rel="preload" as="image" href="./nile.webp" />
+  </head>
+  <body>
+    <main id="app">
+      <canvas id="game" aria-label="Nile Valley game view" hidden></canvas>
+      <div id="hud" hidden>
+        <section id="status">
+          <span id="sunicon"></span><span id="time"></span
+          ><span id="weather"></span>
+        </section>
+        <section id="objective"></section>
+        <section id="vitals"></section>
+        <div id="markers"></div>
+        <div id="help"></div>
+        <div id="action"></div>
+        <div id="pad"><i></i></div>
+        <div id="touch">
+          <button data-key="KeyQ">Q</button><button data-key="KeyC">C</button
+          ><button data-key="KeyE">E</button><button data-key="Space">↑</button>
+        </div>
+        <button id="pause" aria-label="Pause"></button>
+      </div>
+      <div id="cover">
+        <section id="home">
+          <div class="mainMenu">
+            <div class="brand">
+              <img alt="" src="./emblem.svg" />
+              <h1>WILD</h1>
+              <div class="strap">Animal Life Simulator</div>
+            </div>
+            <nav aria-label="Main menu">
+              <button class="primary" id="play">
+                <span data-icon="play"></span>Play<span
+                  data-icon="arrow"
+                ></span>
+              </button>
+              <button id="load">
+                <span data-icon="load"></span>Load World
+              </button>
+              <button id="multi">
+                <span data-icon="multi"></span>Multiplayer
+              </button>
+              <button id="settings">
+                <span data-icon="settings"></span>Settings
+              </button>
+            </nav>
+          </div>
+          <div class="corner">
+            <div class="utility">
+              <button
+                id="sound"
+                aria-label="Toggle sound"
+                title="Sound"
+              ></button>
+              <button
+                id="screen"
+                title="Fullscreen"
+                aria-label="Fullscreen"
+                data-icon="screen"
+              ></button>
+              <button id="controls">
+                <span data-icon="keys"></span>Controls
+              </button>
+            </div>
+            <div class="region">
+              <div>
+                <small>Ancient Egypt</small>
+                <h3>The Nile Valley</h3>
+              </div>
+              <span data-icon="pyramid"></span>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div id="overlay" hidden>
+        <section
+          id="panel"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="title"
+        ></section>
+      </div>
+      <div id="note" role="status" hidden></div>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

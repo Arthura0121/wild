@@ -10,6 +10,8 @@ Start as a cat on a rooftop at dawn. Follow the stalls downhill to catch rats, c
 
 **Meet Miu.** In solo Free Roam as a cat or hound, walk straight off the starting roof and approach the little cat on the right. Press E to greet it. Catch a rat or collect a fish from the marked stall on the right, then bring it back and press E. Miu follows you once fed. Press F near prey to send Miu after a rat. Hold Q to locate your companion.
 
+![Meeting Miu beside the market stall in Free Roam](docs/images/kitten.webp)
+
 **Fly the Nile run.** Pick the falcon in solo Free Roam. Press F to launch over the river. Fly through the eight gold discs. Steer with W and A or D together, climb with Space, dive with C and sprint with Shift. The first gate is lined up for a glide. Press F to cancel an attempt or launch again after a miss. Your best time travels with this save.
 
 | A flight over the Nile | Riverbank at sunrise |
@@ -76,6 +78,7 @@ Open the local URL Vite prints. Run `npm run server` in another terminal only wh
 | `npm run preview` | Serve the current production directory locally |
 | `npm run smoke` | Serve the production build under `/wild/` and play it in Chrome. Checks asset loads, no solo WebSocket, controls, HUD, waypoint and save restoration. |
 | `npm run test:journey` | With the dev server running, check all three species, flight, survival, weather, export, import, the kitten rescue and the first flight gate. |
+| `npm run test:release` | After a local build and deployment, match the live entry bundle to dist, sample desktop frames for 10 seconds, then test a phone viewport, touch movement, saving and waypoints. Defaults to the public Pages site. |
 | `npm run test:rooms` | With the dev server running, start a temporary local room server and test a shared invite with two Chrome clients. |
 
 Local browser tests use installed Google Chrome. The smoke test on Actions uses Playwright Chromium. The two extended checks default to `http://127.0.0.1:5173/`. Set `SITE` to a different base URL including its trailing slash. Set `SHOTS` to a screenshot directory outside the repo for optional captures. Set `GRAPHICS=Low` or `GRAPHICS=Ultra` to change the smoke test preset.
@@ -83,6 +86,7 @@ Local browser tests use installed Google Chrome. The smoke test on Actions uses 
 ```sh
 SITE=https://arthura0121.github.io/wild/ npm run smoke
 SITE=https://arthura0121.github.io/wild/ npm run test:journey
+npm run test:release
 ```
 
 ### GitHub Pages deployment

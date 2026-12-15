@@ -1,0 +1,13 @@
+# WILD credits
+
+## Models and surfaces
+
+- [Abyssinian cat](https://mint.gg/free-3d-models/abyssinian-cat), [greyhound](https://mint.gg/free-3d-models/greyhound-dog) and [crocodile](https://mint.gg/free-3d-models/crocodile) from Mint, [CC0](https://creativecommons.org/publicdomain/zero/1.0/). The cat and dog represent fictional animals in the settlement. They are visual approximations, not evidence for specific ancient breeds.
+- [Rat](https://mint.gg/free-3d-models/rat) by Sean Buckley for Poly Haven via Mint, CC0.
+- [Aerial Beach 01](https://polyhaven.com/a/aerial_beach_01) and [Rough Plaster 03](https://polyhaven.com/a/rough_plaster_03) diffuse and OpenGL normals from Poly Haven, [CC0](https://polyhaven.com/license).
+- Models use Meshopt geometry and WebP textures, processed with glTF Transform. Secondary models use reduced triangle counts. Animation, terrain, architecture, plants, birds, boats and sound are generated in code.
+- [Menu image and generation prompt](docs/art.md). Original generated title art for WILD. No outside stock art or commercial game assets.
+
+## Software and type
+
+Three.js and meshoptimizer use the MIT license. Cinzel and Manrope are distributed by Fontsource under the SIL Open Font License. See [bundled notices](public/licenses/). The optional Node server depends on [ws](https://github.com/websockets/ws/blob/master/LICENSE), MIT. Development tools retain their upstream licenses.

@@ -50,7 +50,7 @@ export const species = {
     name: "Nile cat",
     speed: 3.2,
     run: 6.7,
-    jump: 6.6,
+    jump: 5.22,
     height: 0.47,
     view: 2.34,
     skill: "Scale walls and stalk rats. Hold Space against a wall to climb.",
@@ -59,7 +59,7 @@ export const species = {
     name: "Desert hound",
     speed: 4.1,
     run: 10.5,
-    jump: 5.2,
+    jump: 4.18,
     height: 0.81,
     view: 3.5,
     skill: "Sprint after prey and pick up scents from farther away.",
@@ -218,6 +218,8 @@ export function restore(data) {
     !finite(w.seed, 1e10) ||
     !finite(w.time, 1e10) ||
     !finite(w.caught) ||
+    !finite(w.p?.landing ?? 0, 2) ||
+    !finite(w.p?.splash ?? 0, 2) ||
     !Number.isInteger(w.progress) ||
     w.progress < 0 ||
     w.progress > 3 ||

@@ -121,6 +121,10 @@ export function audio(w, dt, yaw = 0) {
   );
   foot -= dt;
   next -= dt;
+  if (p.swimming && foot <= 0) {
+    foot = 0.36;
+    note(0, 0, 0.048, 0.41, 0);
+  }
   if (p.grounded && speed > 0.8 && foot <= 0) {
     foot = 0.42 / (1 + speed * 0.31);
     note(0, 0, d < 0 ? 0.07 : 0.021, d < 0 ? 0.27 : 0.088, 0);

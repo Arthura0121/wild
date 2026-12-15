@@ -1,3 +1,5 @@
+import { ground } from "./world.js";
+import { slope } from "./physics.js";
 import { dress } from "./coat.js";
 import * as T from "three";
 import { clamp } from "./world.js";
@@ -103,6 +105,10 @@ export function animateQuadruped(root, kind, { geo, mat }, options = {}) {
   mesh.scale.setScalar(size);
   root.add(mesh);
   const coat = dress(mesh, bones[2], dog, options);
+  const contact = [false, false, false, false];
+  let swim = 0,
+    pitch = 0,
+    bank = 0;
   let phase = 0,
     amount = 0,
     crouch = 0,
@@ -118,8 +124,21 @@ export function animateQuadruped(root, kind, { geo, mat }, options = {}) {
     coat(t, p, dt);
     const blend = 1 - Math.exp(-dt * 14),
       moving = clamp(speed / (dog ? 2.5 : 1.43));
-    const flight = p.grounded === false && !p.climb;
-    if (wasAir && !flight) impact = 1;
+    const flight = p.grounded === false && !p.climb && !p.swimming;
+    const w = options.world,
+      yaw = Math.PI - root.rotation.y;
+    const sn = Math.sin(yaw),
+      cs = Math.cos(yaw);
+    const onSand =
+      w &&
+      p.grounded !== false &&
+      !p.swimming &&
+      Math.abs(ground(p.x, p.z, w.seed) - p.y) < 0.08;
+    const grade = onSand ? slope(w, p.x, p.z) : { x: 0, z: 0 };
+    pitch = mix(pitch, clamp(grade.x * sn - grade.z * cs, -0.44, 0.44), blend);
+    bank = mix(bank, clamp(-grade.x * cs - grade.z * sn, -0.44, 0.44), blend);
+    swim = mix(swim, p.swimming ? 1 : 0, blend);
+    if (wasAir && !flight) impact = p.landing ?? 0.54;
     wasAir = flight;
     impact *= Math.exp(-dt * 10);
     amount = mix(amount, moving, blend);
@@ -145,15 +164,25 @@ export function animateQuadruped(root, kind, { geo, mat }, options = {}) {
     );
     const length = mix(2.79, 4.61, run) * mix(0.72, 1, smooth(speed / 2));
     const frequency = Math.min(5.1, speed / (length * size));
-    phase = (phase + dt * (p.climb ? 3.4 : frequency)) % 1;
+    phase =
+      (phase +
+        dt * (p.swimming ? 1.68 + speed * 0.39 : p.climb ? 3.4 : frequency)) %
+      1;
     const a = phase * tau;
-    const effort = amount * (1 - air);
+    const effort = mix(amount, 0.73, swim) * (1 - air);
     const suspension = 0.5 + 0.5 * Math.cos(2 * a + 0.52);
-    const lower = 0.235 * crouch + 0.13 * impact + 0.052 * effort + 0.07 * feed;
+    const lower =
+      0.235 * crouch * (1 - swim) +
+      0.19 * impact +
+      0.052 * effort +
+      0.07 * feed;
     const bob =
       0.013 * Math.sin(t * 2.8) + (0.064 * suspension - 0.037) * effort - lower;
     const flex =
-      0.125 * run * Math.cos(a + 0.7) + 0.06 * clamp(p.vy || 0, -4, 4) * air;
+      pitch +
+      0.21 * swim +
+      0.125 * run * Math.cos(a + 0.7) +
+      0.06 * clamp(p.vy || 0, -4, 4) * air;
     for (let j = 0; j < 2; j++) {
       const b = bones[j],
         sign = j ? 1 : -1;
@@ -165,7 +194,7 @@ export function animateQuadruped(root, kind, { geo, mat }, options = {}) {
       b.rotation.set(
         -flex + sign * run * 0.115 * Math.sin(a),
         sign * 0.069 * Math.sin(a) * effort,
-        0.09 * turn,
+        bank + 0.09 * turn,
       );
     }
     const head = bones[2];
@@ -184,7 +213,7 @@ export function animateQuadruped(root, kind, { geo, mat }, options = {}) {
         smooth(0.66 + 0.66 * Math.sin(t * 1.33)) *
         (1 - amount) -
       0.38 * turn;
-    head.rotation.z = 0.075 * Math.sin(t * 0.9) * (1 - amount);
+    head.rotation.z = bank * 0.42 + 0.075 * Math.sin(t * 0.9) * (1 - amount);
     for (let i = 0; i < 4; i++) {
       const k = 3 + i * 3,
         rear = i >= 2,
@@ -197,7 +226,7 @@ export function animateQuadruped(root, kind, { geo, mat }, options = {}) {
       const stride = strideAt(phase + offset, mix(0.43, 0.236, run), length);
       const hip = rest[k].clone(),
         foot = rest[k + 2].clone();
-      const extend = stride.z * effort;
+      const extend = stride.z * effort * (1 - 0.34 * swim);
       hip.y += bob + (rear ? -1 : 1) * (flex * 0.44 - 0.045 * crouch);
       hip.z += 0.235 * extend + run * 0.077 * Math.cos(a) * (rear ? -1 : 1);
       hip.y -= 0.139 * extend * extend;
@@ -206,6 +235,22 @@ export function animateQuadruped(root, kind, { geo, mat }, options = {}) {
         stride.lift * effort * (0.164 + 0.1 * run) +
         0.16 * air +
         0.028 * impact;
+      const inStance = stride.lift === 0 && effort > 0.23;
+      if (onSand) {
+        const wx = p.x + size * root.scale.x * (foot.z * sn - foot.x * cs);
+        const wz = p.z - size * root.scale.x * (foot.z * cs + foot.x * sn);
+        foot.y += clamp(
+          (ground(wx, wz, w.seed) - p.y) / (size * root.scale.x),
+          -0.29,
+          0.29,
+        );
+        if (inStance && !contact[i]) options.tracks?.stamp(wx, wz, yaw, speed);
+      } else if (p.swimming) {
+        foot.y += 0.14 * swim;
+        foot.x += 0.056 * swim * (side ? -1 : 1);
+      }
+      contact[i] = inStance && onSand;
+      hip.y += bank * hip.x;
       const dy = hip.y - foot.y,
         dz = foot.z - hip.z;
       const len = Math.max(0.001, Math.hypot(dy, dz));
@@ -220,7 +265,9 @@ export function animateQuadruped(root, kind, { geo, mat }, options = {}) {
       link(knee, foot, rest[k + 1], rest[k + 2], bones[k + 1]);
       bones[k + 2].position.copy(foot);
       bones[k + 2].rotation.x =
-        stride.flex * effort * 0.41 + air * (rear ? 0.86 : -0.19);
+        -Math.atan(pitch) +
+        stride.flex * effort * 0.41 +
+        air * (rear ? 0.86 : -0.19);
     }
     for (let i = 0; i < tails; i++) {
       const u = (i + 1) / tails,

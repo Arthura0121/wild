@@ -26,8 +26,11 @@ test("Seeded village and wildlife survive save round trip", () => {
 test("Cross the roof edge, land and climb the wall back up", () => {
   const w = newWorld();
   tick(w, 1.3, { z: 1 });
-  assert.ok(w.p.y < 2);
-  tick(w, 2.2, { z: -1, up: true });
+  assert.ok(!w.p.grounded && w.p.vy < -7);
+  tick(w, 0.3, { z: 1 });
+  assert.ok(w.p.grounded && w.p.landing > 0.5);
+  assert.equal(w.p.y, ground(w.p.x, w.p.z, w.seed));
+  tick(w, 3, { z: -1, up: true });
   assert.equal(w.p.y, 5.8);
   tick(w, 0.2, { jump: true });
   assert.ok(w.p.y > 6);

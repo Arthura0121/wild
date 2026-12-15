@@ -249,7 +249,8 @@ function hud(sense) {
   );
   text(
     $("conditions"),
-    w.weather + (settings.stats ? "  ·  " + fps + " FPS" : ""),
+    (p.swimming ? "Swimming" : w.weather) +
+      (settings.stats ? "  ·  " + fps + " FPS" : ""),
   );
   text(
     $("action"),

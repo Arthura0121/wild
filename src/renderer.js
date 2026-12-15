@@ -1,3 +1,5 @@
+import { support } from "./physics.js";
+import { footprints } from "./tracks.js";
 import { doves } from "./doves.js";
 import { life, fish } from "./life.js";
 import { lanterns } from "./lanterns.js";
@@ -175,9 +177,11 @@ export async function createView(w, canvas, settings) {
   });
   sun.shadow.normalBias = 0.018;
   sun.shadow.bias = -0.00009;
+  const tracks = footprints(scene, w);
   const player = actor(scene, w.animal, 0, null, {
       level,
       hero: true,
+      tracks,
       world: w,
     }),
     land = landscape(w, scene, level),
@@ -258,8 +262,9 @@ export async function createView(w, canvas, settings) {
         s = species[w.animal],
         t = w.time;
       player.move(p, dt, t);
+      tracks.update(dt);
       player.root.visible = !view.first;
-      const floor = surface(w, p.x, p.z, p.y);
+      const floor = support(w, p.x, p.z, p.y);
       shade.position.set(p.x, floor + 0.017, p.z);
       shade.material.uniforms.opacity.value =
         0.54 * clamp(1 - (p.y - floor) * 0.78);
@@ -340,7 +345,7 @@ export async function createView(w, canvas, settings) {
           const next = target
             .clone()
             .addScaledVector(direction, (-dist * i) / 18);
-          if (surface(w, next.x, next.z, next.y, 0.02) > next.y - 0.075) break;
+          if (support(w, next.x, next.z, next.y, 0.02) > next.y - 0.075) break;
           dest.copy(next);
         }
         const desired = dest.distanceTo(target);
@@ -354,6 +359,7 @@ export async function createView(w, canvas, settings) {
               );
         camera.position.copy(target).addScaledVector(direction, -trackingDist);
       }
+      camera.position.y = Math.max(0.094, camera.position.y);
       camera.lookAt(camera.position.clone().add(direction));
       camera.updateMatrixWorld();
       air.update(w, camera, dt);

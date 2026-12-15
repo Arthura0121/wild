@@ -1,3 +1,4 @@
+import { palms, roofJars } from "./physics.js";
 import {
   cell,
   shrub,
@@ -355,11 +356,7 @@ function architecture(w, scene, mats) {
       b.box(wood, x + i * 0.85, y - 0.55, front + 0.16, 0.16, 0.17, 0.45);
     if (x === 0 && z === 4) {
       // Woven drying mats and pottery frame the starting roof.
-      for (const side of [-1, 1]) {
-        const base = side * 2.4;
-        jar(base + 0.14, y, side > 0 ? 2.1 : 1.9, side > 0 ? 0.78 : 1.24);
-        if (side < 0) jar(base - 0.21, y, 1.71, 0.78);
-      }
+      for (const [x, z, s] of roofJars) jar(x, y, z, s);
     }
     if (r() < 0.7) jar(x - 1.7, y, z + 0.72, 1 + r());
     jar(x + 1.41, 1.19, front + 0.48, 1.3);
@@ -639,32 +636,7 @@ export function landscape(w, scene, level) {
     const trees = [],
       weeds = [];
     if (lod <= (level === 0 ? 1 : 2) && i >= -2 && i <= 3) {
-      for (let k = 0; k < 56; k++) {
-        let x = (i + r() - 0.5) * size,
-          z = (j + r() - 0.5) * size;
-        const d = shore(x, z),
-          y = ground(x, z, w.seed);
-        if (
-          d < 1.3 ||
-          d > 50 ||
-          (d > 10 && r() > 0.14) ||
-          surface(w, x, z) > y + 0.01 ||
-          (Math.abs(x) < 4.3 && Math.abs(z) < 47)
-        )
-          continue;
-        trees.push([x, y - 0.2, z, 0.64 + r() * 0.99, r() * TAU]);
-      }
-      if (i === 0 && j === 0)
-        for (const [x, z, s] of [
-          [-3, -1, 1.47],
-          [6, -5, 1.31],
-          [7.4, -13, 1.08],
-          [-5, 11, 1.6],
-          [-16, 16, 1.4],
-          [-20, 19, 1.2],
-          [-22, 26, 1.4],
-        ])
-          trees.push([x, ground(x, z, w.seed) - 0.14, z, s, r() * TAU]);
+      trees.push(...palms(w, i, j));
       place(trunk, mats.trunk, trees, g);
       place(leaves, mats.frond, trees, g);
       if (lod < 2)

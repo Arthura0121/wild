@@ -1,3 +1,4 @@
+import { move } from "./physics.js";
 import {
   basket,
   prepare,
@@ -12,7 +13,6 @@ import {
   ground,
   surface,
   clamp,
-  species,
   distance,
   points,
   random,
@@ -339,7 +339,6 @@ export function interact(w, notify) {
 }
 export function step(w, input, dt, notify = () => {}) {
   const p = w.p,
-    s = species[w.animal],
     bird = w.animal === "falcon",
     survival = w.mode === "Survival";
   w.time += dt;
@@ -355,53 +354,16 @@ export function step(w, input, dt, notify = () => {}) {
   if (p.energy <= 1) p.exhausted = true;
   if (p.energy > 20) p.exhausted = false;
   const sprint = input.fast && !p.stalk && !p.exhausted,
-    wet = shore(p.x, p.z) < 0 && p.y < 0.2;
-  const speed =
-    (p.stalk ? 1.25 : sprint ? s.run : s.speed) *
-    (wet ? 0.5 : 1) *
-    (w.weather === "Sandstorm" ? 0.8 : 1);
+    m = Math.hypot(input.x, input.z);
   if (input.skill) skill(w, notify);
-  const m = Math.hypot(input.x, input.z),
-    a = Math.atan2(input.x, input.z) + input.yaw;
-  const blend = 1 - Math.exp(-dt * (bird ? 4 : 11));
-  if (m) p.yaw += Math.atan2(Math.sin(a - p.yaw), Math.cos(a - p.yaw)) * blend;
-  const moving = !!m || (bird && !p.grounded && !input.down);
-  p.vx += ((moving ? Math.sin(m ? a : p.yaw) * speed : 0) - p.vx) * blend;
-  p.vz += ((moving ? -Math.cos(m ? a : p.yaw) * speed : 0) - p.vz) * blend;
-  if (input.jump && p.grounded && p.energy > 2) {
-    p.vy = s.jump;
-    p.grounded = false;
-  }
-  if (bird && (input.up || !p.grounded)) {
-    p.vy +=
-      ((input.up && !p.exhausted && p.y < 120 ? 5 : input.down ? -7 : -0.48) -
-        p.vy) *
-      blend;
-    if (input.up && !p.exhausted) p.grounded = false;
-  } else p.vy -= 14 * dt;
-  p.climb = false;
-  for (const key of ["x", "z"]) {
-    const x = p.x + (key === "x" ? p.vx * dt : 0),
-      z = p.z + (key === "z" ? p.vz * dt : 0);
-    const h = surface(w, x, z, p.y);
-    if (h < p.y + 0.26) p[key] = key === "x" ? x : z;
-    else if (w.animal === "cat" && input.up && !p.exhausted && m) {
-      p.climb = true;
-      p.vy = 3.65;
-      p.grounded = false;
-    }
-  }
-  const base = Math.max(-0.14, surface(w, p.x, p.z, p.y));
-  p.y += p.vy * dt;
-  if (p.y <= base) {
-    p.y = base;
-    p.vy = 0;
-    p.grounded = true;
-  } else p.grounded = false;
+  move(w, input, dt, sprint);
   if (input.act) interact(w, notify);
   if (survival) {
     const effort =
-      (sprint && m) || p.climb || (bird && input.up && !p.exhausted);
+      (sprint && m) ||
+      (p.swimming && m) ||
+      p.climb ||
+      (bird && input.up && !p.exhausted);
     p.energy = clamp(p.energy + dt * (effort ? -7 : 9), 0, 100);
     p.food = Math.max(0, p.food - dt * w.difficulty * (effort ? 0.39 : 0.175));
     p.water = Math.max(

@@ -1,3 +1,11 @@
+import {
+  cell,
+  shrub,
+  undergrowth,
+  temple,
+  dressVillage,
+  textile,
+} from "./craft.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { ground, bank, shore, random, clamp, surface } from "./world.js";
@@ -180,6 +188,9 @@ function architecture(w, scene, mats) {
     red = "#a93e21",
     gold = "#ebaa48",
     cream = "#fbdfae";
+  const carved = batch(),
+    fabric = batch(),
+    limestone = batch();
   const houses = ["#ffdfac", "#ffbf87", "#ffe3b9", "#efd0a6", "#ffd79c"];
   function jar(x, y, z, s) {
     const silhouette = [
@@ -249,57 +260,7 @@ function architecture(w, scene, mats) {
       continue;
     }
     if (type === "pylon") {
-      m.box(stone, x, y / 2, z, W, y, D);
-      for (let i = 0; i < 4; i++)
-        b.box(
-          [blue, red, gold, cream][i],
-          x,
-          y - 0.86 + i * 0.3,
-          z,
-          W + 0.16 + i * 0.15,
-          0.31,
-          D + 0.16 + i * 0.15,
-        );
-      for (let k of [-1, 1]) {
-        b.cyl(
-          wood,
-          x + k * W * 0.32,
-          y * 0.64,
-          front + 0.22,
-          0.083,
-          0.12,
-          y * 1.26,
-        );
-        b.box(
-          k === 1 ? blue : red,
-          x + k * W * 0.32 + 0.64,
-          y * 1.19,
-          front + 0.22,
-          1.28,
-          1.6,
-          0.04,
-        );
-        for (let i = 0; i < 20; i++) {
-          b.box(
-            "#8e4c2d",
-            x + k * W * 0.16,
-            2 + i * 0.4,
-            front + 0.015,
-            0.23 + r() * 0.34,
-            0.085,
-            0.03,
-            0,
-            r() * 1.9 - 0.95,
-          );
-        }
-      }
-      b.add(
-        new T.CylinderGeometry(1, 1, 0.1, 32).rotateX(Math.PI / 2),
-        gold,
-        x,
-        y * 0.76,
-        front + 0.06,
-      );
+      temple(o, m, b, carved, fabric, limestone);
       continue;
     }
     if (type === "stall") {
@@ -312,7 +273,25 @@ function architecture(w, scene, mats) {
           0.17 * p.getX(j) ** 2 - 0.17 + 0.055 * Math.sin(p.getZ(j) * 9),
         );
       g.computeVertexNormals();
-      b.add(g, c, x, y, z);
+      fabric.add(
+        cell(g, Math.abs(z) === 13 || Math.abs(z) === 7 ? 2 : 3),
+        new C(c).multiplyScalar(1.87),
+        x,
+        y,
+        z,
+      );
+      for (const side of [-1, 1]) {
+        for (let n = 0; n < 15; n++)
+          b.box(
+            c,
+            x - W / 2 + (n * W) / 15,
+            y - 0.22 + 0.17 * ((n * W) / 15 - W / 2) ** 2,
+            z + side * D * 0.495,
+            0.122,
+            0.26 + 0.05 * Math.sin(n * 5),
+            0.025,
+          );
+      }
       for (let k of [-1, 1])
         for (let l of [-1, 1])
           b.box(
@@ -372,19 +351,6 @@ function architecture(w, scene, mats) {
       // Woven drying mats and pottery frame the starting roof.
       for (const side of [-1, 1]) {
         const base = side * 2.4;
-        for (let i = 0; i < 35; i++) {
-          const tone = [
-            red,
-            "#9e4225",
-            "#cf6b39",
-            "#743821",
-            cream,
-            blue,
-            cream,
-            wood,
-          ][Math.min(7, Math.abs((i % 17) - 8))];
-          b.box(tone, base, y + 0.012, 1.51 + i * 0.055, 1.12, 0.021, 0.056);
-        }
         jar(base + 0.14, y, side > 0 ? 2.1 : 1.9, side > 0 ? 0.78 : 1.24);
         if (side < 0) jar(base - 0.21, y, 1.71, 0.78);
       }
@@ -439,6 +405,10 @@ function architecture(w, scene, mats) {
     b.add(sail, cream, x, 4.1, z, 0.79);
     b.box(wood, x, 6.52, z, 5.7, 0.1, 0.1, 0.79);
   }
+  dressVillage(w, carved, fabric, limestone, b);
+  carved.draw(scene, mats.carved);
+  fabric.draw(scene, mats.fabric);
+  limestone.draw(scene, mats.limestone);
   m.draw(scene, mats.wall);
   b.draw(scene, mats.detail);
 }
@@ -500,6 +470,24 @@ export function landscape(w, scene, level) {
     frond: foliage(frond()),
     grass: foliage(),
   };
+  textile(mats, tex, wind);
+  mats.detail.map = mats.wall.map;
+  mats.detail.color.multiplyScalar(2.7);
+  mats.detail.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <map_fragment>",
+      "diffuseColor.rgb*=mix(vec3(.37),texture2D(map,vMapUv*1.7).rgb,.54);",
+    );
+  };
+  mats.reeds = foliage(tex("reeds", true));
+  mats.reeds.alphaTest = 0.32;
+  mats.reeds.color.multiplyScalar(1.43);
+  mats.rocks = new T.MeshStandardMaterial({
+    map: mats.wall.map,
+    color: 0xedb680,
+  });
+  const plants = Array.from({ length: 4 }, (_, i) => shrub(i));
+  const rockGeo = new T.DodecahedronGeometry(1, 0).scale(1, 0.56, 0.78);
   architecture(w, scene, mats);
   const [trunk, leaves] = palm(),
     tuft = grass(),
@@ -544,7 +532,11 @@ export function landscape(w, scene, level) {
             clamp((d - 1) * 0.6) *
             clamp((7 - d) * 0.4),
         );
-      c.multiplyScalar(0.93 + 0.077 * Math.sin(x * 0.45 + z * 0.7));
+      c.multiplyScalar(
+        0.91 +
+          0.15 * Math.cos(x * 2.15 - z * 0.33) +
+          0.12 * Math.sin(x * 0.45 + z * 0.7),
+      );
       rgb.push(...c.toArray());
       uv.setXY(k, x * 0.22, z * 0.22);
     }
@@ -600,7 +592,7 @@ export function landscape(w, scene, level) {
       place(trunk, mats.trunk, trees, g);
       place(leaves, mats.frond, trees, g);
       if (lod < 2)
-        for (let k = 0; k < (lod ? 260 : 1400); k++) {
+        for (let k = 0; k < (lod ? 120 : 430); k++) {
           const x = (i + r() - 0.5) * size,
             z = (j + r() - 0.5) * size,
             d = shore(x, z);
@@ -610,12 +602,13 @@ export function landscape(w, scene, level) {
             x,
             ground(x, z, w.seed) - 0.04,
             z,
-            field ? 1.6 : 0.31 + r() * (d < 2 ? 1.88 : 0.7),
+            field ? 1.6 : 0.2 + r() * (d < 2 ? 0.82 : 0.46),
             r() * TAU,
           ]);
         }
       place(tuft, mats.grass, weeds, g, false);
     }
+    undergrowth(w, i, j, lod, place, mats, plants, rockGeo, g);
     g.userData = { lod, geo };
     scene.add(g);
     chunks.set(key, g);
@@ -665,7 +658,7 @@ export function landscape(w, scene, level) {
     update,
     mats,
     dispose() {
-      for (const g of [trunk, leaves, tuft]) g.dispose();
+      for (const g of [trunk, leaves, tuft, rockGeo, ...plants]) g.dispose();
     },
   };
 }

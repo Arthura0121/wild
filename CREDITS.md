@@ -11,3 +11,4 @@
 ## Software and type
 
 Three.js and meshoptimizer use the MIT license. Cinzel and Manrope are distributed by Fontsource under the SIL Open Font License. See [bundled notices](public/licenses/). The optional Node server depends on [ws](https://github.com/websockets/ws/blob/master/LICENSE), MIT. Development tools retain their upstream licenses.
+- [In-world surface and botanical atlas credits and prompts](docs/art.md#in-world-materials). These original generated materials are included for use in WILD.

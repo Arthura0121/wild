@@ -1,4 +1,5 @@
 import * as T from "three";
+import { optics } from "./optics.js";
 import { landscape } from "./landscape.js";
 import { actor } from "./actors.js";
 import { surface, clamp, species, presets, distance } from "./world.js";
@@ -36,15 +37,17 @@ function atmosphere(scene) {
  void main(){
  vec3 d=normalize(pos-cameraPosition);float h=max(.001,d.y);
  float glow=max(0.,dot(d,sun));
- vec3 zenith=mix(vec3(.018,.041,.11),vec3(.21,.50,.70),day);
+ vec3 zenith=mix(vec3(.018,.041,.11),vec3(.125,.335,.53),day);
  vec3 c=mix(horizon,zenith,clamp(pow(h,.64)*1.63,0.,1.)*(1.-.64*haze));
  vec2 uv=d.xz/(h+.08)*vec2(1.4,3.6)+clock*.005;
  float clouds=smoothstep(.49,.78,fbm(uv+fbm(uv*1.8)))*smoothstep(0.,.27,h);
- c=mix(c,mix(vec3(.14,.17,.22),vec3(1.,.9,.79),day),clouds*.65);
+ c=mix(c,mix(vec3(.14,.17,.22),vec3(1.2,.85,.62),day),clouds*.71);
  c+=vec3(1.,.53,.16)*pow(glow,11.)*.39*day+vec3(1.,.76,.39)*pow(glow,320.)*.68*day;
  c+=vec3(1.,.97,.83)*smoothstep(.99970,.99979,glow)*(1.-haze);
  if(day<.5)c+=smoothstep(.997,1.,hash(floor(d.xz/(h+.1)*320.)))*(.5-day)*smoothstep(.05,.5,h);
- gl_FragColor=vec4(c,1.);
+ gl_FragColor=vec4(pow(max(c,vec3(.0)),vec3(2.25)),1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
  }`,
     }),
   );
@@ -68,7 +71,9 @@ function atmosphere(scene) {
  vec3 c=mix(vec3(.054,.268,.269)+.12*x,horizon,f*.91)*(.26+.74*day);
  float l=max(dot(r,sun),0.);
  c+=vec3(1.,.72,.36)*(pow(l,170.)*.53+pow(l,1100.)*2.)*day;
- gl_FragColor=vec4(mix(c,horizon,smoothstep(45.,205.,length(cameraPosition-pos))),1.);
+ gl_FragColor=vec4(pow(max(mix(c,horizon,smoothstep(45.,205.,length(cameraPosition-pos))),vec3(.0)),vec3(2.2)),1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
  }`,
     }),
   );
@@ -96,7 +101,7 @@ function atmosphere(scene) {
         wet = w.weather === "Rain",
         haze = storm ? 1 : wet ? 0.83 : w.weather === "Haze" ? 0.54 : 0;
       const light = uni.sun.value
-        .set(0.325 * Math.cos(a), Math.max(0.085, Math.abs(alt)), -Math.cos(a))
+        .set(0.24 * Math.cos(a), Math.max(0.085, Math.abs(alt)), -Math.cos(a))
         .normalize();
       uni.clock.value = w.time;
       uni.day.value = day;
@@ -111,17 +116,17 @@ function atmosphere(scene) {
         )
         .lerp(new C().setRGB(0.59, 0.63, 0.65), wet ? 0.64 : 0);
       scene.fog.color.copy(uni.horizon.value).convertSRGBToLinear();
-      scene.fog.density = storm ? 0.051 : wet ? 0.02 : haze ? 0.015 : 0.0066;
+      scene.fog.density = storm ? 0.051 : wet ? 0.02 : haze ? 0.015 : 0.0085;
       sun.position.copy(camera.position).addScaledVector(light, 52);
       sun.target.position.copy(camera.position);
       sun.color
-        .set(0xffb560)
+        .set(0xffb554)
         .lerp(new C(0xfff4d8), clamp(alt))
         .lerp(new C(0x9bbcff), 1 - day);
-      sun.intensity = (0.54 + day * 3.19) * (1 - haze * 0.74);
-      ambient.intensity = 0.38 + day * 1.11;
-      ambient.color.set(0x9dbaff).lerp(new C(0xe4f3ff), day * 0.78);
-      ambient.groundColor.set(0x6c6484).lerp(new C(0xc5825e), day);
+      sun.intensity = (0.54 + day * 4.05) * (1 - haze * 0.74);
+      ambient.intensity = 0.47 + day * 0.98;
+      ambient.color.set(0x9dbaff).lerp(new C(0xc7ddee), day * 0.78);
+      ambient.groundColor.set(0x6c6484).lerp(new C(0xc88555), day);
       sky.position.copy(camera.position);
       water.position.set(camera.position.x, 0, camera.position.z);
       rain.visible = storm || wet;
@@ -150,6 +155,7 @@ export async function createView(w, canvas, settings) {
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.13;
   const level = presets.indexOf(settings.graphics),
+    lens = optics(renderer, camera, level),
     air = atmosphere(scene);
   renderer.shadowMap.enabled = level > 0;
   renderer.shadowMap.type = T.PCFShadowMap;
@@ -220,13 +226,14 @@ export async function createView(w, canvas, settings) {
     renderer.setSize(innerWidth, innerHeight, false);
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
+    lens.resize();
   }
   resize();
   const view = {
     yaw: w.p.yaw,
-    pitch: 0.165,
+    pitch: 0.166,
     first: false,
-    zoom: 1,
+    zoom: 0.9,
     resize,
     project(a) {
       const v = new V(a.x, a.y + 0.46, a.z).project(camera);
@@ -324,7 +331,7 @@ export async function createView(w, canvas, settings) {
       camera.lookAt(camera.position.clone().add(direction));
       camera.updateMatrixWorld();
       air.update(w, camera, dt);
-      renderer.render(scene, camera);
+      lens.render(scene, sun, w, view.first ? 2 : dist);
     },
     dispose() {
       player.dispose();
@@ -343,6 +350,7 @@ export async function createView(w, canvas, settings) {
       }
       land.dispose();
       sun.shadow.dispose();
+      lens.dispose();
       renderer.dispose();
     },
   };

@@ -149,6 +149,8 @@ try {
     "croc.glb",
     "nile.webp",
     "reeds.webp",
+    "palm_bark-diff.webp",
+    "sandy_gravel-diff.webp",
     "nile-surfaces.webp",
     "rough_plaster_03-diff.webp",
     "aerial_beach_01-nor_gl.webp",

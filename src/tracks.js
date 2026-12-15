@@ -31,7 +31,7 @@ export function footprints(scene, w) {
     map,
     transparent: true,
     depthWrite: false,
-    opacity: 0.57,
+    opacity: 0.83,
     polygonOffset: true,
     polygonOffsetFactor: -2,
   });
@@ -128,7 +128,7 @@ export function footprints(scene, w) {
       prints.count = spots.length;
       for (const [i, a] of spots.entries()) {
         const scale =
-          (w.animal === "cat" ? 0.075 : 0.109) *
+          (w.animal === "cat" ? 0.094 : 0.124) *
           Math.min(1, (ttl - (w.time - a.time)) * 0.82);
         o.position.set(a.x, a.y + 0.006, a.z);
         o.quaternion.setFromUnitVectors(

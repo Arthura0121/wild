@@ -1,3 +1,4 @@
+import { surfaces } from "./materials.js";
 import { palms, roofJars } from "./physics.js";
 import {
   cell,
@@ -90,45 +91,43 @@ function frond() {
       }
   });
 }
-function bark() {
-  const r = random(42);
-  return atlas(256, 128, (ctx) => {
-    ctx.fillStyle = "#896648";
-    ctx.fillRect(0, 0, 256, 128);
-    for (let j = -1; j < 4; j++)
-      for (let i = -1; i < 6; i++) {
-        const x = i * 51 + (j % 2) * 25,
-          y = j * 42;
-        ctx.fillStyle = ["#916949", "#755239", "#956c49", "#715137"][
-          Math.floor(r() * 4)
-        ];
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + 54, y);
-        ctx.lineTo(x + 16 + r() * 14, y + 31 + r() * 24);
-        ctx.fill();
-        for (let k = 0; k < 99; k++) {
-          ctx.fillStyle = r() < 0.5 ? "#2e180e55" : "#ecb67245";
-          ctx.fillRect(x + r() * 52, y + r() * 41, 1 + r() * 2.5, r() * 27);
-        }
-      }
-  });
-}
 function palm() {
   const r = random(1),
     wood = batch(),
     leaves = batch();
-  for (let i = 0; i < 25; i++)
-    wood.cyl(
-      i % 3 ? "#fff4ef" : "#ebdfcf",
-      Math.sin(i * 0.06) * 0.45,
-      0.14 + i * 0.26,
-      0,
-      0.151 + 0.11 / (i + 1),
-      0.174 + 0.14 / (i + 1),
-      0.3,
-      7,
+  const trunk = new T.CylinderGeometry(0.148, 0.197, 6.63, 13, 49, true);
+  const p = trunk.attributes.position,
+    uv = trunk.attributes.uv;
+  for (let k = 0; k < p.count; k++) {
+    const y = p.getY(k) + 3.24;
+    const factor =
+      1 +
+      0.55 * Math.exp(-y * 3.4) +
+      0.086 * Math.sin(y * 24) +
+      0.028 * Math.cos(y * 45 + uv.getX(k) * 12.56);
+    p.setXYZ(
+      k,
+      p.getX(k) * factor + 0.47 * Math.sin(y * 0.23),
+      y,
+      p.getZ(k) * factor,
     );
+    uv.setXY(k, uv.getX(k), y * 0.73);
+  }
+  trunk.computeVertexNormals();
+  wood.add(trunk, "#fff2da", 0, 0, 0);
+  for (let j = 0; j < 15; j++) {
+    const a = j * 2.4,
+      y = 5.84 + j * 0.035;
+    wood.add(
+      new T.CylinderGeometry(0.09, 0.051, 0.34, 5, 1, true),
+      "#927347",
+      0.46 + 0.155 * Math.sin(a),
+      y,
+      0.155 * Math.cos(a),
+      a,
+      0.38,
+    );
+  }
   for (let i = 0; i < 22; i++) {
     const g = new T.PlaneGeometry(1, 1, 3, 9),
       p = g.attributes.position;
@@ -473,7 +472,7 @@ export function landscape(w, scene, level) {
   const tex = (name, srgb) => {
     const t = loader.load("./" + name + ".webp");
     t.wrapS = t.wrapT = T.RepeatWrapping;
-    t.anisotropy = 4;
+    t.anisotropy = [2, 4, 8, 12, 16][level];
     if (srgb) t.colorSpace = T.SRGBColorSpace;
     return t;
   };
@@ -521,7 +520,13 @@ export function landscape(w, scene, level) {
       side: T.DoubleSide,
       vertexColors: true,
     }),
-    trunk: new T.MeshLambertMaterial({ vertexColors: true, map: bark() }),
+    trunk: new T.MeshStandardMaterial({
+      vertexColors: true,
+      map: tex("palm_bark-diff", true),
+      normalMap: level ? tex("palm_bark-nor_gl") : null,
+      roughness: 0.92,
+      color: 0xfff4ee,
+    }),
     frond: foliage(frond()),
     grass: foliage(),
   };
@@ -559,8 +564,16 @@ export function landscape(w, scene, level) {
     map: mats.wall.map,
     color: 0xedb680,
   });
+  mats.trunk.color.multiplyScalar(1.55);
+  const soil = surfaces(mats, tex, level);
   const plants = Array.from({ length: 4 }, (_, i) => shrub(i));
-  const rockGeo = new T.DodecahedronGeometry(1, 0).scale(1, 0.56, 0.78);
+  const rockGeo = new T.IcosahedronGeometry(1, 1).scale(1, 0.56, 0.78);
+  const rp = rockGeo.attributes.position;
+  for (let i = 0; i < rp.count; i++) {
+    const f = 1 + 0.11 * Math.sin(rp.getX(i) * 6 + rp.getZ(i) * 8.7);
+    rp.setXYZ(i, rp.getX(i) * f, rp.getY(i) * f, rp.getZ(i) * f);
+  }
+  rockGeo.computeVertexNormals();
   const sail = architecture(w, scene, mats);
   const [trunk, leaves] = palm(),
     tuft = grass(),
@@ -584,7 +597,7 @@ export function landscape(w, scene, level) {
   function chunk(i, j, lod, key) {
     const g = new T.Group(),
       r = random(w.seed + i * 75697 + j * 94117),
-      N = lod === 0 ? 48 : lod === 1 ? 24 : 12;
+      N = lod === 0 ? (level > 1 ? 144 : 96) : lod === 1 ? 36 : 12;
     const geo = new T.PlaneGeometry(size, size, N, N)
       .rotateX(-Math.PI / 2)
       .translate(i * size, 0, j * size);
@@ -672,6 +685,7 @@ export function landscape(w, scene, level) {
     const a = Math.round(w.p.x / size),
       b = Math.round(w.p.z / size),
       id = a + "," + b;
+    soil.update(w);
     sail(w.time);
     body.value.set(w.p.x, w.p.y, w.p.z);
     wind.value = w.time * (w.weather === "Sandstorm" ? 3 : 1);
@@ -708,6 +722,7 @@ export function landscape(w, scene, level) {
     update,
     mats,
     dispose() {
+      soil.dispose();
       for (const g of [trunk, leaves, tuft, rockGeo, ...plants]) g.dispose();
     },
   };

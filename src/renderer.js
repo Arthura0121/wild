@@ -1,3 +1,4 @@
+import { river } from "./river.js";
 import { support } from "./physics.js";
 import { footprints } from "./tracks.js";
 import { doves } from "./doves.js";
@@ -17,7 +18,7 @@ float noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 float fbm(vec2 p){return .54*noise2(p)+.26*noise2(p*2.1)+.14*noise2(p*4.5)+.06*noise2(p*9.2);}
 `;
-function atmosphere(scene) {
+function atmosphere(scene, renderer, level) {
   const uni = {
     sun: { value: new V() },
     clock: { value: 0 },
@@ -46,6 +47,8 @@ function atmosphere(scene) {
  vec3 c=mix(horizon,zenith,clamp(pow(h,.64)*1.63,0.,1.)*(1.-.64*haze));
  vec2 uv=d.xz/(h+.08)*vec2(1.4,3.6)+clock*.005;
  float clouds=smoothstep(.49,.78,fbm(uv+fbm(uv*1.8)))*smoothstep(0.,.27,h);
+ c=mix(c,mix(vec3(.285,.31,.34),vec3(.63,.66,.67),fbm(uv))*(.32+.68*day),smoothstep(.44,.85,haze));
+ glow*=1.-smoothstep(.48,.9,haze);
  c=mix(c,mix(vec3(.14,.17,.22),vec3(1.2,.85,.62),day),clouds*.71);
  c+=vec3(1.,.53,.16)*pow(glow,11.)*.39*day+vec3(1.,.76,.39)*pow(glow,320.)*.68*day;
  c+=vec3(1.,.97,.83)*smoothstep(.99970,.99979,glow)*(1.-haze);
@@ -58,46 +61,42 @@ function atmosphere(scene) {
   );
   sky.renderOrder = -2;
   scene.add(sky);
-  const water = new T.Mesh(
-    new T.PlaneGeometry(1300, 1300).rotateX(-Math.PI / 2),
-    new T.ShaderMaterial({
-      uniforms: uni,
-      vertexShader,
-      fragmentShader:
-        shared +
-        `
- void main(){
- vec3 v=normalize(cameraPosition-pos);
- vec2 uv=pos.xz*vec2(1.7,6.3);
- float x=fbm(uv+vec2(clock*.54,clock*.83)),z=fbm(uv*1.83-vec2(clock*.55,clock*.3));
- vec3 n=normalize(vec3((x-.5)*.34,1.,(z-.5)*.49));
- float f=pow(1.-max(0.,dot(n,v)),3.);
- vec3 r=reflect(-v,n);
- vec3 c=mix(vec3(.054,.268,.269)+.12*x,horizon,f*.91)*(.26+.74*day);
- float l=max(dot(r,sun),0.);
- c+=vec3(1.,.72,.36)*(pow(l,170.)*.53+pow(l,1100.)*2.)*day;
- gl_FragColor=vec4(pow(max(mix(c,horizon,smoothstep(45.,205.,length(cameraPosition-pos))),vec3(.0)),vec3(2.2)),1.);
- #include <tonemapping_fragment>
- #include <colorspace_fragment>
- }`,
-    }),
-  );
-  scene.add(water);
+  const water = river(scene, renderer, level, shared, uni);
   const sun = new T.DirectionalLight(0xffdc9a, 3.3),
     ambient = new T.HemisphereLight(0xfff1de, 0xe8aa78, 1.7);
   scene.add(sun, sun.target, ambient);
   scene.fog = new T.FogExp2(0xffdfb5, 0.007);
   const drops = new T.BufferGeometry(),
-    p = new Float32Array(2250);
+    p = new Float32Array(4500);
   for (let i = 0; i < p.length; i++) p[i] = Math.random() * 22 - 11;
   drops.setAttribute("position", new T.BufferAttribute(p, 3));
-  const rain = new T.Points(
+  const sand = new T.Points(
     drops,
-    new T.PointsMaterial({ transparent: true, opacity: 0.55, size: 0.04 }),
+    new T.PointsMaterial({
+      color: 0xedb984,
+      transparent: true,
+      opacity: 0.51,
+      size: 0.031,
+      depthWrite: false,
+    }),
   );
-  scene.add(rain);
+  const streaks = new T.BufferGeometry();
+  const ends = new T.BufferAttribute(new Float32Array(p.length * 2), 3);
+  streaks.setAttribute("position", ends);
+  const rain = new T.LineSegments(
+    streaks,
+    new T.LineBasicMaterial({
+      color: 0xc5d7e3,
+      transparent: true,
+      opacity: 0.34,
+      depthWrite: false,
+    }),
+  );
+  rain.frustumCulled = false;
+  scene.add(rain, sand);
   return {
     sun,
+    dispose: water.dispose,
     update(w, camera, dt) {
       const a = ((w.hour - 6) * Math.PI) / 12,
         alt = Math.sin(a),
@@ -128,14 +127,18 @@ function atmosphere(scene) {
         .set(0xffb554)
         .lerp(new C(0xfff4d8), clamp(alt))
         .lerp(new C(0x9bbcff), 1 - day);
-      sun.intensity = (0.54 + day * 4.05) * (1 - haze * 0.74);
-      ambient.intensity = 0.63 + day * 0.84;
+      sun.intensity = (0.54 + day * 4.05) * (wet ? 0.083 : 1 - haze * 0.74);
+      ambient.intensity = 0.63 + day * (wet ? 1.25 : 0.84);
       ambient.color.set(0x9dbaff).lerp(new C(0xc7ddee), day * 0.78);
-      ambient.groundColor.set(0x6c6484).lerp(new C(0xc88555), day);
+      ambient.groundColor
+        .set(0x6c6484)
+        .lerp(new C(wet ? 0x8a8c91 : 0xc88555), day);
       sky.position.copy(camera.position);
-      water.position.set(camera.position.x, 0, camera.position.z);
-      rain.visible = storm || wet;
-      if (rain.visible) {
+      water.update(w, camera, dt);
+      rain.visible = wet;
+      sand.visible = storm;
+      if (storm || wet) {
+        sand.position.copy(camera.position);
         rain.position.copy(camera.position);
         rain.material.color.set(storm ? 0xe9c289 : 0xcfe5ff);
         for (let i = 0; i < p.length; i += 3) {
@@ -143,6 +146,18 @@ function atmosphere(scene) {
           p[i] += dt * (storm ? 8 : 1);
           if (p[i + 1] < -11) p[i + 1] += 22;
           if (p[i] > 11) p[i] -= 22;
+        }
+        if (wet) {
+          for (let i = 0; i < p.length; i += 3) {
+            ends.setXYZ((i * 2) / 3, p[i], p[i + 1], p[i + 2]);
+            ends.setXYZ(
+              (i * 2) / 3 + 1,
+              p[i] - 0.017,
+              p[i + 1] + 0.115 + (i % 7) * 0.008,
+              p[i + 2],
+            );
+          }
+          ends.needsUpdate = true;
         }
         drops.attributes.position.needsUpdate = true;
       }
@@ -161,7 +176,7 @@ export async function createView(w, canvas, settings) {
   renderer.toneMappingExposure = 1.13;
   const level = presets.indexOf(settings.graphics),
     lens = optics(renderer, camera, level),
-    air = atmosphere(scene);
+    air = atmosphere(scene, renderer, level);
   renderer.shadowMap.enabled = level > 0;
   renderer.shadowMap.type = T.PCFShadowMap;
   const sun = air.sun;
@@ -383,6 +398,7 @@ export async function createView(w, canvas, settings) {
         m.dispose();
       }
       land.dispose();
+      air.dispose();
       sun.shadow.dispose();
       lens.dispose();
       renderer.dispose();

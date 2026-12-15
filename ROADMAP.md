@@ -1,10 +1,32 @@
 # WILD development tracker
 
-The first playable chapter follows small animals in a fictional Nile settlement. The world and its inhabitants run locally in the browser.
+The first chapter follows small animals in a fictional Nile settlement. The simulation and saves run in the browser. The [issue log](docs/issues.md) lists specific limitations and ways to reproduce them.
 
-- [ ] Build a repeatable Vite project and a static Pages pipeline.
-- [ ] Stream deterministic terrain, settlements, vegetation and wildlife around the camera.
-- [ ] Add animal movement, sensory skills, survival, weather and scenario goals.
-- [ ] Add the chapter menu, sound, accessible settings and versioned local saves.
-- [ ] Connect two real clients through a self-hosted room server.
-- [ ] Inspect the rendered world, test persistence, publish and verify the deployed build.
+## Released foundation
+
+- [x] Set up the public Git repository, repeatable Vite build and GitHub Pages deployment.
+- [x] Build seeded terrain, streaming tiles, a market, gardens, rooftops, temple, pyramids, boats and a continuous river.
+- [x] Add a climbing cat, sprinting hound and flying falcon with distinct camera heights and movement.
+- [x] Add wildlife perception, fear memory, hunger, danger responses, stalking and survival resources.
+- [x] Implement Free Roam, Survival, two guided scenarios and five discoverable locations.
+- [x] Ship local saves with manual save, autosave, backups, import, recovery and deletion.
+- [x] Add synthesized audio, controls, adjustable graphics, touch input and a hideable HUD.
+- [x] Test private WebSocket rooms, invitation links and disconnects with two Chrome sessions.
+- [x] Test the live Pages build in a browser after publishing.
+
+## Version 0.2
+
+- [x] Add a map, persistent destination tracking and arrival detection.
+- [x] Improve exhaustion recovery, save validation and weather controls.
+- [x] Prioritize the player's model, stream other wildlife, align terrain edges and add ground shadows.
+- [x] Refine the roof, palms, falcon and residents. Extend browser coverage for navigation, rooms and save import.
+
+## Next milestones
+
+1. **Movement and camera**. Improve paw placement, landing, bank transitions and collision with props. Add a regression route through narrow alleys.
+2. **Life in the settlement**. Give residents occupations and schedules, give predators longer memories and replace the current population recycling with persistent habitat populations.
+3. **Water and flight**. Add bank-dependent water color, more natural feather motion, diving, currents and wind-driven gliding.
+4. **Shared simulation**. Move wildlife, resource ownership and survival decisions to the room server. Add reconnect and opt-in persistence before public sessions.
+5. **More worlds**. Move the Nile-specific placement rules into a region module, then develop the next habitat and its own locomotion, resources and historical setting.
+
+Each increment should keep existing saves readable, pass the simulation and browser tests, and include a check of the deployed version. Keep the base game playable without any room service.

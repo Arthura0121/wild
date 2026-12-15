@@ -378,8 +378,37 @@ function architecture(w, scene, mats) {
     b.cyl("#b9753b", x, y + 0.14, z, 0.38, 0.28, 0.28);
     b.cyl(wood, x, y + 0.29, z, 0.4, 0.38, 0.06);
   }
-  for (const z of [-51, -15, 9, 31, 58]) {
-    const x = bank(z) + 6 + r() * 14;
+  const boats = [];
+  const flow = { value: 0 };
+  function wake(mesh) {
+    const foam = new T.Mesh(
+      new T.PlaneGeometry(5, 9).rotateX(-Math.PI / 2),
+      new T.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        uniforms: { flow },
+        vertexShader:
+          "varying vec2 v; void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+        fragmentShader: `varying vec2 v;uniform float flow;
+      void main(){
+        float d=abs(v.x-.5);
+        float u=1.-v.y;
+        float wave=cos(39.*u-flow*5.+sin(31.*d));
+        float spread=.15+u*.26+.017*wave;
+        float edge=1.-smoothstep(.01,.09,abs(d-spread));
+        float intensity=edge*smoothstep(0.,.17,u)*(1.-u)*(.36+.17*wave);
+        gl_FragColor=vec4(.64,.87,.78,intensity);
+      }`,
+      }),
+    );
+    foam.position.set(0, 0.073, 1.7);
+    mesh.add(foam);
+  }
+  for (const origin of [-51, -15, 9, 31, 58]) {
+    const b = batch(),
+      x = 0,
+      z = 0,
+      lane = 6 + r() * 14;
     const hull = new T.SphereGeometry(
       1,
       18,
@@ -404,6 +433,14 @@ function architecture(w, scene, mats) {
     sail.computeVertexNormals();
     b.add(sail, cream, x, 4.1, z, 0.79);
     b.box(wood, x, 6.52, z, 5.7, 0.1, 0.1, 0.79);
+    for (let j = -2; j <= 2; j++)
+      b.box("#764326", 0, 0.57, j * 1.24, 1.77, 0.08, 0.21);
+    for (const side of [-1, 1]) {
+      b.box("#bd8244", side * 0.96, 0.55, 0, 0.083, 0.17, 4.1);
+    }
+    const mesh = b.draw(scene, mats.detail);
+    wake(mesh);
+    boats.push({ mesh, origin, lane });
   }
   dressVillage(w, carved, fabric, limestone, b);
   carved.draw(scene, mats.carved);
@@ -411,10 +448,25 @@ function architecture(w, scene, mats) {
   limestone.draw(scene, mats.limestone);
   m.draw(scene, mats.wall);
   b.draw(scene, mats.detail);
+  return (t) => {
+    flow.value = t;
+    for (const { mesh, origin, lane } of boats) {
+      const z =
+        w.p.z + ((((origin - w.p.z - t * 0.86 + 155) % 310) + 310) % 310) - 155;
+      const swell = t * 1.67 + origin;
+      mesh.position.set(bank(z) + lane, 0.031 * Math.sin(swell), z);
+      mesh.rotation.set(
+        0.008 * Math.cos(swell),
+        Math.atan((bank(z + 1) - bank(z - 1)) * 0.5),
+        0.028 * Math.sin(swell * 0.7),
+      );
+    }
+  };
 }
 export function landscape(w, scene, level) {
   const loader = new T.TextureLoader(),
-    wind = { value: 0 };
+    wind = { value: 0 },
+    body = { value: new T.Vector3() };
   const tex = (name, srgb) => {
     const t = loader.load("./" + name + ".webp");
     t.wrapS = t.wrapT = T.RepeatWrapping;
@@ -480,6 +532,24 @@ export function landscape(w, scene, level) {
     );
   };
   mats.reeds = foliage(tex("reeds", true));
+  const sway = mats.reeds.onBeforeCompile;
+  mats.reeds.onBeforeCompile = (shader) => {
+    sway(shader);
+    shader.uniforms.body = body;
+    shader.vertexShader =
+      "uniform vec3 body;\n" +
+      shader.vertexShader.replace(
+        "#include <project_vertex>",
+        `
+    vec3 at=instanceMatrix[3].xyz;
+    float part=smoothstep(.32,1.16,distance(at.xz,body.xz));
+    vec3 segment=cameraPosition-body;
+    float factor=clamp(dot(at-body,segment)/max(dot(segment,segment),.01),0.,1.);
+    float clearView=smoothstep(.2,1.23,distance(body.xz+factor*segment.xz,at.xz));
+    transformed.y*=.12+.88*min(part,clearView);
+    #include <project_vertex>`,
+      );
+  };
   mats.reeds.alphaTest = 0.32;
   mats.reeds.color.multiplyScalar(1.43);
   mats.rocks = new T.MeshStandardMaterial({
@@ -488,7 +558,7 @@ export function landscape(w, scene, level) {
   });
   const plants = Array.from({ length: 4 }, (_, i) => shrub(i));
   const rockGeo = new T.DodecahedronGeometry(1, 0).scale(1, 0.56, 0.78);
-  architecture(w, scene, mats);
+  const sail = architecture(w, scene, mats);
   const [trunk, leaves] = palm(),
     tuft = grass(),
     chunks = new Map(),
@@ -624,6 +694,8 @@ export function landscape(w, scene, level) {
     const a = Math.round(w.p.x / size),
       b = Math.round(w.p.z / size),
       id = a + "," + b;
+    sail(w.time);
+    body.value.set(w.p.x, w.p.y, w.p.z);
     wind.value = w.time * (w.weather === "Sandstorm" ? 3 : 1);
     if (id !== previous) {
       previous = id;

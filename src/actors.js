@@ -1,3 +1,4 @@
+import { bindAnimal, animateQuadruped } from "./gait.js";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
@@ -42,43 +43,7 @@ async function load(kind) {
           );
           const hound = kind === "hound";
           if (kind === "cat" || hound) {
-            const joints = [],
-              weights = [];
-            for (const { x, y, z } of points) {
-              const rear = z < 0.06;
-              const tail = hound
-                ? z < -0.657 && y > -0.5
-                : z < -0.551 + Math.min(0, y) * 0.11;
-              const head = z > 0.24 && y > 0.23;
-              const leg = 3 + (rear ? 4 : 0) + (x > 0 ? 2 : 0);
-              if (tail || head) {
-                const t = tail
-                  ? clamp((-0.565 - z) * 8)
-                  : clamp((y - 0.23) * 4.8);
-                joints.push(0, head ? 1 : 2, 0, 0);
-                weights.push(1 - t, t, 0, 0);
-              } else {
-                const factor =
-                  clamp((0.12 - y) * 2.42) *
-                  clamp((Math.abs(z - 0.02) - 0.06) * 9);
-                const lower = clamp((-0.35 - y) * 5);
-                joints.push(0, leg, leg + 1, 0);
-                weights.push(
-                  1 - factor,
-                  factor * (1 - lower),
-                  factor * lower,
-                  0,
-                );
-              }
-            }
-            geo.setAttribute(
-              "skinIndex",
-              new T.Uint16BufferAttribute(joints, 4),
-            );
-            geo.setAttribute(
-              "skinWeight",
-              new T.Float32BufferAttribute(weights, 4),
-            );
+            bindAnimal(geo, points, hound);
           }
           geo.computeBoundingBox();
           geo.computeBoundingSphere();
@@ -97,69 +62,6 @@ function joint(parent, x, y, z) {
   bone.position.set(x, y, z);
   return bone;
 }
-function quadruped(root, kind, { geo, mat }) {
-  const dog = kind === "hound",
-    size = dog ? 0.485 : 0.294;
-  const m = new T.SkinnedMesh(geo, mat);
-  const body = joint(m, 0, 0, 0),
-    head = joint(body, 0, 0.28, 0.46),
-    tail = joint(body, 0, 0.08, -0.53);
-  const bones = [body, head, tail];
-  for (let i = 0; i < 4; i++) {
-    const upper = joint(
-      body,
-      i % 2 ? 0.127 : -0.127,
-      0.06,
-      i >= 2 ? -0.36 : 0.46,
-    );
-    bones.push(upper, joint(upper, 0, -0.49, i >= 2 ? -0.1 : -0.04));
-  }
-  m.bind(new T.Skeleton(bones));
-  m.frustumCulled = false;
-  m.castShadow = m.receiveShadow = true;
-  m.position.set(0, 0.865 * size, 0);
-  m.scale.setScalar(size);
-  root.add(m);
-  let phase = 0,
-    amount = 0;
-  return (t, dt, speed, p) => {
-    const pace = clamp(speed / (dog ? 3.5 : 2.65)),
-      running = speed > (dog ? 5 : 4);
-    phase += dt * Math.min(27, speed * (dog ? 4.6 : 6.7));
-    amount += (pace - amount) * (1 - Math.exp(-12 * dt));
-    const walk = 0.64 * amount + 0.05 * Math.min(1, speed);
-    for (let i = 0; i < 4; i++) {
-      const f =
-        phase +
-        (running
-          ? (i % 2) * 0.71 + (i > 1 ? 3.11 : 0)
-          : (i % 2) * Math.PI + (i > 1 ? 3.55 : 0));
-      const lift = Math.max(0, Math.sin(f)) * amount,
-        front = i < 2;
-      bones[3 + i * 2].rotation.x =
-        Math.cos(f) * walk + (front ? -0.23 : 0.2) * lift;
-      bones[4 + i * 2].rotation.x = lift * (front ? 0.68 : -0.68);
-    }
-    body.position.y =
-      0.012 * Math.sin(t * 2.7) +
-      amount * (0.05 * Math.sin(phase * 2) - 0.044) -
-      (p.stalk ? 0.27 : 0);
-    body.rotation.x = p.climb
-      ? -0.93
-      : p.stalk
-        ? 0.11
-        : running
-          ? Math.sin(phase) * 0.082
-          : 0;
-    head.rotation.x = 0.062 * Math.sin(t * 1.8) + (p.eating ? 0.81 : 0);
-    head.rotation.y =
-      0.37 * Math.sin(t * 0.74) * (1 - amount) +
-      Math.sin(phase) * amount * 0.048;
-    tail.rotation.y =
-      0.5 + 0.49 * Math.sin(t * 1.9) + 0.19 * Math.sin(phase * 0.5);
-    tail.rotation.x = 0.64 + 0.35 * Math.sin(t * 1.52) - 0.37 * amount;
-  };
-}
 const materials = new Map(),
   orb = new T.SphereGeometry(1, 14, 10);
 function part(parent, color, x, y, z, w, h, d) {
@@ -175,7 +77,7 @@ function part(parent, color, x, y, z, w, h, d) {
   parent.add(obj);
   return obj;
 }
-function winged(root) {
+function winged(root, id) {
   const core = joint(root, 0, 0.19, 0);
   part(core, 0x584d42, 0, 0, 0, 0.094, 0.086, 0.24);
   part(core, 0x332e2a, 0, 0.044, 0.194, 0.074, 0.079, 0.084);
@@ -190,13 +92,14 @@ function winged(root) {
   const wings = [];
   for (const s of [-1, 1]) {
     const wing = joint(core, 0, 0.025, 0);
-    wings.push(wing);
+    const wrist = joint(wing, 0.3 * s, 0, 0);
+    wings.push({ wing, wrist, s });
     part(wing, 0x654f39, 0.183 * s, 0, 0.02, 0.218, 0.033, 0.126);
     for (let j = 0; j < 6; j++) {
       const feather = part(
-        wing,
+        wrist,
         j % 2 ? 0x372e28 : 0x493b2e,
-        (0.36 + j * 0.021) * s,
+        (0.06 + j * 0.021) * s,
         -0.012,
         0.073 - j * 0.044,
         0.245,
@@ -206,17 +109,42 @@ function winged(root) {
       feather.rotation.y = (0.25 + j * 0.041) * s;
     }
   }
+  let lastYaw,
+    stroke = 0,
+    fold = 0,
+    phase = id * 2.4;
   return (t, dt, speed, p) => {
-    const flap = p.grounded
-      ? 0.16
-      : Math.sin(t * 10) * (Math.sin(t * 1.9) > 0.15 || p.vy > 1 ? 0.62 : 0.07);
-    for (const [i, wing] of wings.entries()) {
-      wing.rotation.y = (i ? -1 : 1) * (p.grounded ? 1.32 : 0.05);
-      wing.scale.x = p.grounded ? 0.58 : 1;
+    const f = 1 - Math.exp(-dt * 9),
+      dy = p.yaw - (lastYaw ?? p.yaw);
+    lastYaw = p.yaw;
+    const turn = clamp(
+      (Math.atan2(Math.sin(dy), Math.cos(dy)) * 0.23) / Math.max(0.015, dt),
+      -0.84,
+      0.84,
+    );
+    const dive = clamp(-(p.vy || 0) / 6);
+    const beat = clamp(0.5 + Math.sin(t * 1.47 + id * 5.12) * 1.95);
+    stroke +=
+      ((p.grounded ? 0 : p.vy > 1 ? 0.81 : (0.045 + 0.55 * beat) * (1 - dive)) -
+        stroke) *
+      f;
+    fold += ((p.grounded ? 1 : dive * 0.55) - fold) * f;
+    phase += dt * (10 + stroke * 6 + (id % 5) * 0.47);
+    for (const { wing, wrist, s } of wings) {
+      wing.rotation.y = s * (0.05 + 1.3 * fold);
+      wing.scale.x = 1 - 0.51 * fold;
+      wing.rotation.z = s * (0.12 + stroke * Math.sin(phase) - fold * 0.38);
+      wrist.rotation.z = s * (stroke * 0.57 * Math.sin(phase - 1.5) - 0.11);
+      wrist.rotation.y =
+        s * (fold * 0.43 + 0.19 * stroke * (1 + Math.cos(phase)));
     }
-    wings[0].rotation.z = flap - 0.13;
-    wings[1].rotation.z = 0.13 - flap;
-    core.rotation.x = -(p.vy || 0) * 0.062;
+    core.position.y = 0.19 - 0.033 * stroke * Math.sin(phase - 0.35);
+    core.rotation.z += ((p.grounded ? 0 : turn) - core.rotation.z) * f;
+    core.rotation.x +=
+      (-(p.vy || 0) * 0.068 +
+        0.032 * stroke * Math.cos(phase) -
+        core.rotation.x) *
+      f;
   };
 }
 function person(root, id) {
@@ -251,7 +179,10 @@ function person(root, id) {
   }
   let phase = id;
   return (t, dt, speed) => {
-    phase += dt * speed * 5;
+    phase += dt * speed * 6.52;
+    root.position.y += 0.023 * Math.sin(phase * 2) * Math.min(speed, 1);
+    root.rotation.z =
+      0.018 * Math.sin(t * 2.16 + id) + 0.035 * Math.cos(phase) * speed;
     limbs.forEach(
       (o, i) =>
         (o.rotation.x =
@@ -262,15 +193,17 @@ function person(root, id) {
 export function actor(scene, kind, id = 0) {
   const root = new T.Group();
   scene.add(root);
-  let animate = () => {};
+  let animate = () => {},
+    last,
+    yaw;
   async function init() {
-    if (kind === "falcon") animate = winged(root);
+    if (kind === "falcon") animate = winged(root, id);
     else if (kind === "human") animate = person(root, id);
     else {
       const model = await load(kind);
       if (!root.parent) return;
       if (["cat", "hound"].includes(kind))
-        animate = quadruped(root, kind, model);
+        animate = animateQuadruped(root, kind, model);
       else {
         const m = new T.Mesh(model.geo, model.mat),
           s = kind === "rat" ? 2.4 : 1.69;
@@ -292,8 +225,18 @@ export function actor(scene, kind, id = 0) {
     ready: init(),
     move(p, dt, t) {
       root.position.set(p.x, p.y, p.z);
-      root.rotation.y = Math.PI - p.yaw;
-      animate(t, dt, p.speed ?? Math.hypot(p.vx, p.vz), p);
+      const change = p.yaw - (yaw ?? p.yaw);
+      yaw =
+        (yaw ?? p.yaw) +
+        Math.atan2(Math.sin(change), Math.cos(change)) *
+          (1 - Math.exp(-dt * 21));
+      root.rotation.y = Math.PI - yaw;
+      const actual =
+        last && dt > 0
+          ? Math.min(18, Math.hypot(p.x - last.x, p.z - last.z) / dt)
+          : 0;
+      last = { x: p.x, z: p.z };
+      animate(t, dt, p.climb ? 3 : actual, p);
     },
     dispose() {
       scene.remove(root);

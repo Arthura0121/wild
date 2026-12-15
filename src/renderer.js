@@ -1,3 +1,4 @@
+import { lanterns } from "./lanterns.js";
 import * as T from "three";
 import { optics } from "./optics.js";
 import { landscape } from "./landscape.js";
@@ -124,7 +125,7 @@ function atmosphere(scene) {
         .lerp(new C(0xfff4d8), clamp(alt))
         .lerp(new C(0x9bbcff), 1 - day);
       sun.intensity = (0.54 + day * 4.05) * (1 - haze * 0.74);
-      ambient.intensity = 0.47 + day * 0.98;
+      ambient.intensity = 0.63 + day * 0.84;
       ambient.color.set(0x9dbaff).lerp(new C(0xc7ddee), day * 0.78);
       ambient.groundColor.set(0x6c6484).lerp(new C(0xc88555), day);
       sky.position.copy(camera.position);
@@ -174,6 +175,7 @@ export async function createView(w, canvas, settings) {
   sun.shadow.bias = -0.00009;
   const player = actor(scene, w.animal),
     land = landscape(w, scene, level),
+    lamps = lanterns(scene, w, level),
     others = new Map();
   // Prioritize the player mesh. Nearby animals stream in as they enter view range.
   const npc = Array(w.fauna.length);
@@ -229,6 +231,8 @@ export async function createView(w, canvas, settings) {
     lens.resize();
   }
   resize();
+  let lastHeight = w.p.y,
+    trackingDist = 0;
   const view = {
     yaw: w.p.yaw,
     pitch: 0.166,
@@ -311,9 +315,12 @@ export async function createView(w, canvas, settings) {
         -Math.sin(pitch),
         -Math.cos(yaw) * Math.cos(pitch),
       );
+      lastHeight +=
+        (p.y - lastHeight) * (1 - Math.exp(-dt * (p.grounded ? 16 : 12)));
+      if (Math.abs(lastHeight - p.y) > 1) lastHeight = p.y;
       const target = new V(
         p.x,
-        p.y + (view.first ? s.height * 0.88 : s.height * 0.87 + 0.22),
+        lastHeight + (view.first ? s.height * 0.88 : s.height * 0.87 + 0.22),
         p.z,
       );
       if (view.first) camera.position.copy(target);
@@ -326,11 +333,21 @@ export async function createView(w, canvas, settings) {
           if (surface(w, next.x, next.z, next.y, 0.02) > next.y - 0.075) break;
           dest.copy(next);
         }
-        camera.position.copy(dest);
+        const desired = dest.distanceTo(target);
+        trackingDist =
+          trackingDist === 0
+            ? desired
+            : Math.min(
+                desired,
+                trackingDist +
+                  (desired - trackingDist) * (1 - Math.exp(-8 * dt)),
+              );
+        camera.position.copy(target).addScaledVector(direction, -trackingDist);
       }
       camera.lookAt(camera.position.clone().add(direction));
       camera.updateMatrixWorld();
       air.update(w, camera, dt);
+      lamps(dt, camera);
       lens.render(scene, sun, w, view.first ? 2 : dist);
     },
     dispose() {

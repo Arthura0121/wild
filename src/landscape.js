@@ -1,6 +1,6 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { ground, bank, width, shore, random, clamp, surface } from "./world.js";
+import { ground, bank, shore, random, clamp, surface } from "./world.js";
 import { foodSites } from "./simulation.js";
 const C = T.Color,
   TAU = Math.PI * 2;
@@ -81,13 +81,37 @@ function frond() {
       }
   });
 }
+function bark() {
+  const r = random(42);
+  return atlas(256, 128, (ctx) => {
+    ctx.fillStyle = "#896648";
+    ctx.fillRect(0, 0, 256, 128);
+    for (let j = -1; j < 4; j++)
+      for (let i = -1; i < 6; i++) {
+        const x = i * 51 + (j % 2) * 25,
+          y = j * 42;
+        ctx.fillStyle = ["#916949", "#755239", "#956c49", "#715137"][
+          Math.floor(r() * 4)
+        ];
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + 54, y);
+        ctx.lineTo(x + 16 + r() * 14, y + 31 + r() * 24);
+        ctx.fill();
+        for (let k = 0; k < 99; k++) {
+          ctx.fillStyle = r() < 0.5 ? "#2e180e55" : "#ecb67245";
+          ctx.fillRect(x + r() * 52, y + r() * 41, 1 + r() * 2.5, r() * 27);
+        }
+      }
+  });
+}
 function palm() {
   const r = random(1),
     wood = batch(),
     leaves = batch();
   for (let i = 0; i < 25; i++)
     wood.cyl(
-      i % 3 ? "#826044" : "#614531",
+      i % 3 ? "#fff4ef" : "#ebdfcf",
       Math.sin(i * 0.06) * 0.45,
       0.14 + i * 0.26,
       0,
@@ -158,8 +182,40 @@ function architecture(w, scene, mats) {
     cream = "#fbdfae";
   const houses = ["#ffdfac", "#ffbf87", "#ffe3b9", "#efd0a6", "#ffd79c"];
   function jar(x, y, z, s) {
-    b.cyl("#a04e2b", x, y + 0.19 * s, z, 0.19 * s, 0.12 * s, 0.38 * s);
-    b.cyl("#c67541", x, y + 0.45 * s, z, 0.1 * s, 0.19 * s, 0.15 * s);
+    const silhouette = [
+      [0.11, 0],
+      [0.13, 0.03],
+      [0.12, 0.06],
+      [0.17, 0.15],
+      [0.198, 0.26],
+      [0.196, 0.32],
+      [0.18, 0.38],
+      [0.143, 0.42],
+      [0.096, 0.464],
+      [0.085, 0.51],
+      [0.092, 0.54],
+    ];
+    b.add(
+      new T.LatheGeometry(
+        silhouette.map(([a, h]) => new T.Vector2(a * s, h * s)),
+        22,
+      ),
+      "#b7633d",
+      x,
+      y,
+      z,
+    );
+    for (const h of [0.26, 0.29, 0.32])
+      b.cyl(
+        h === 0.29 ? "#dda065" : "#743c2d",
+        x,
+        y + h * s,
+        z,
+        0.199 * s,
+        0.199 * s,
+        0.012 * s,
+        22,
+      );
     b.cyl("#783f2b", x, y + 0.55 * s, z, 0.124 * s, 0.1 * s, 0.06 * s);
     b.cyl("#351e15", x, y + 0.581 * s, z, 0.083 * s, 0.083 * s, 0.005 * s);
   }
@@ -312,6 +368,27 @@ function architecture(w, scene, mats) {
     }
     for (let i = -2; i <= 2; i++)
       b.box(wood, x + i * 0.85, y - 0.55, front + 0.16, 0.16, 0.17, 0.45);
+    if (x === 0 && z === 4) {
+      // Woven drying mats and pottery frame the starting roof.
+      for (const side of [-1, 1]) {
+        const base = side * 2.4;
+        for (let i = 0; i < 35; i++) {
+          const tone = [
+            red,
+            "#9e4225",
+            "#cf6b39",
+            "#743821",
+            cream,
+            blue,
+            cream,
+            wood,
+          ][Math.min(7, Math.abs((i % 17) - 8))];
+          b.box(tone, base, y + 0.012, 1.51 + i * 0.055, 1.12, 0.021, 0.056);
+        }
+        jar(base + 0.14, y, side > 0 ? 2.1 : 1.9, side > 0 ? 0.78 : 1.24);
+        if (side < 0) jar(base - 0.21, y, 1.71, 0.78);
+      }
+    }
     if (r() < 0.7) jar(x - 1.7, y, z + 0.72, 1 + r());
     jar(x + 1.41, 1.19, front + 0.48, 1.3);
     if (r() < 0.33 && z !== 4) {
@@ -331,8 +408,9 @@ function architecture(w, scene, mats) {
     }
   }
   for (const { x, z } of foodSites) {
-    b.cyl("#b9753b", x, 1.39, z, 0.38, 0.28, 0.28);
-    b.cyl(wood, x, 1.54, z, 0.4, 0.38, 0.06);
+    const y = ground(x, z, w.seed);
+    b.cyl("#b9753b", x, y + 0.14, z, 0.38, 0.28, 0.28);
+    b.cyl(wood, x, y + 0.29, z, 0.4, 0.38, 0.06);
   }
   for (const z of [-51, -15, 9, 31, 58]) {
     const x = bank(z) + 6 + r() * 14;
@@ -418,7 +496,7 @@ export function landscape(w, scene, level) {
       side: T.DoubleSide,
       vertexColors: true,
     }),
-    trunk: new T.MeshLambertMaterial({ vertexColors: true }),
+    trunk: new T.MeshLambertMaterial({ vertexColors: true, map: bark() }),
     frond: foliage(frond()),
     grass: foliage(),
   };
@@ -445,7 +523,7 @@ export function landscape(w, scene, level) {
   function chunk(i, j, lod, key) {
     const g = new T.Group(),
       r = random(w.seed + i * 75697 + j * 94117),
-      N = lod === 0 ? 44 : lod === 1 ? 18 : 8;
+      N = lod === 0 ? 48 : lod === 1 ? 24 : 12;
     const geo = new T.PlaneGeometry(size, size, N, N)
       .rotateX(-Math.PI / 2)
       .translate(i * size, 0, j * size);
@@ -470,6 +548,21 @@ export function landscape(w, scene, level) {
       rgb.push(...c.toArray());
       uv.setXY(k, x * 0.22, z * 0.22);
     }
+    // Stitch all edges to the same sampling interval so LOD transitions share heights.
+    const stride = N / 12;
+    for (let k = 1; k < N; k++) {
+      const t = (k % stride) / stride;
+      if (!t) continue;
+      for (const [index, step] of [
+        [k, 1],
+        [N * (N + 1) + k, 1],
+        [k * (N + 1), N + 1],
+        [k * (N + 1) + N, N + 1],
+      ]) {
+        const low = index - (k % stride) * step;
+        p.setY(index, p.getY(low) * (1 - t) + p.getY(low + stride * step) * t);
+      }
+    }
     geo.setAttribute("color", new T.Float32BufferAttribute(rgb, 3));
     geo.computeVertexNormals();
     const m = new T.Mesh(geo, mats.sand);
@@ -477,7 +570,7 @@ export function landscape(w, scene, level) {
     g.add(m);
     const trees = [],
       weeds = [];
-    if (lod <= 2 && i >= -2 && i <= 3) {
+    if (lod <= (level === 0 ? 1 : 2) && i >= -2 && i <= 3) {
       for (let k = 0; k < 56; k++) {
         let x = (i + r() - 0.5) * size,
           z = (j + r() - 0.5) * size;

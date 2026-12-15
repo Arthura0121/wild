@@ -177,10 +177,16 @@ function part(parent, color, x, y, z, w, h, d) {
 }
 function winged(root) {
   const core = joint(root, 0, 0.19, 0);
-  part(core, 0x554235, 0, 0, 0, 0.094, 0.086, 0.24);
+  part(core, 0x584d42, 0, 0, 0, 0.094, 0.086, 0.24);
   part(core, 0x332e2a, 0, 0.044, 0.194, 0.074, 0.079, 0.084);
   part(core, 0xc79544, 0, 0.035, 0.27, 0.03, 0.025, 0.046);
   part(core, 0x45382c, 0, 0.005, -0.243, 0.082, 0.016, 0.2);
+  part(core, 0xd8c3a3, 0, -0.04, 0.081, 0.078, 0.061, 0.157);
+  for (const s of [-1, 1]) {
+    part(core, 0xe1ae49, 0.059 * s, 0.06, 0.228, 0.018, 0.015, 0.023);
+    part(core, 0x120f0c, 0.069 * s, 0.06, 0.23, 0.01, 0.012, 0.012);
+    part(core, 0xc69848, 0.045 * s, -0.108, -0.013, 0.014, 0.016, 0.055);
+  }
   const wings = [];
   for (const s of [-1, 1]) {
     const wing = joint(core, 0, 0.025, 0);
@@ -202,8 +208,12 @@ function winged(root) {
   }
   return (t, dt, speed, p) => {
     const flap = p.grounded
-      ? 0.9
+      ? 0.16
       : Math.sin(t * 10) * (Math.sin(t * 1.9) > 0.15 || p.vy > 1 ? 0.62 : 0.07);
+    for (const [i, wing] of wings.entries()) {
+      wing.rotation.y = (i ? -1 : 1) * (p.grounded ? 1.32 : 0.05);
+      wing.scale.x = p.grounded ? 0.58 : 1;
+    }
     wings[0].rotation.z = flap - 0.13;
     wings[1].rotation.z = 0.13 - flap;
     core.rotation.x = -(p.vy || 0) * 0.062;
@@ -214,6 +224,15 @@ function person(root, id) {
     cloth = [0xe6c49d, 0x49716f, 0xefdab1, 0xb57544][id % 4];
   part(root, skin, 0, 1.57, 0, 0.102, 0.14, 0.118);
   part(root, 0x2d1e18, 0, 1.64, -0.018, 0.113, 0.105, 0.127);
+  for (const s of [-1, 1]) {
+    part(root, skin, 0.098 * s, 1.565, 0, 0.017, 0.031, 0.02);
+    part(root, 0x29160e, 0.043 * s, 1.592, 0.103, 0.016, 0.007, 0.009);
+    part(root, 0x412315, 0.042 * s, 1.614, 0.101, 0.028, 0.005, 0.005);
+  }
+  part(root, skin, 0, 1.566, 0.111, 0.016, 0.028, 0.022);
+  part(root, 0x542718, 0, 1.528, 0.11, 0.024, 0.004, 0.006);
+  part(root, id % 2 ? 0xe7c489 : 0x986738, 0, 1.66, 0, 0.121, 0.032, 0.14);
+  part(root, id % 2 ? 0xe8d5ac : 0xcbaf83, 0, 1.695, 0, 0.119, 0.066, 0.136);
   part(root, skin, 0, 1.433, 0, 0.073, 0.11, 0.072);
   part(root, id % 3 ? cloth : skin, 0, 1.18, 0, 0.2, 0.32, 0.141);
   const skirt = part(root, cloth, 0, 0.77, 0, 0.2, 0.37, 0.176);
@@ -223,6 +242,8 @@ function person(root, id) {
   for (const s of [-1, 1]) {
     const a = joint(root, s * 0.209, 1.36, 0),
       l = joint(root, s * 0.09, 0.62, 0);
+    part(a, 0xa67c39, 0, -0.49, 0, 0.052, 0.029, 0.059);
+    part(a, skin, 0, -0.608, 0, 0.048, 0.077, 0.046);
     part(a, skin, 0, -0.28, 0, 0.059, 0.344, 0.06);
     part(l, skin, 0, -0.28, 0, 0.069, 0.326, 0.071);
     part(l, skin, 0, -0.574, 0.044, 0.062, 0.05, 0.115);

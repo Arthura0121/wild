@@ -96,7 +96,7 @@ function atmosphere(scene) {
         wet = w.weather === "Rain",
         haze = storm ? 1 : wet ? 0.83 : w.weather === "Haze" ? 0.54 : 0;
       const light = uni.sun.value
-        .set(0.43 * Math.cos(a), Math.max(0.085, Math.abs(alt)), -Math.cos(a))
+        .set(0.325 * Math.cos(a), Math.max(0.085, Math.abs(alt)), -Math.cos(a))
         .normalize();
       uni.clock.value = w.time;
       uni.day.value = day;
@@ -169,14 +169,22 @@ export async function createView(w, canvas, settings) {
   const player = actor(scene, w.animal),
     land = landscape(w, scene, level),
     others = new Map();
-  const npc = w.fauna.map((a, i) => actor(scene, a.kind, i));
+  // Prioritize the player mesh. Nearby animals stream in as they enter view range.
+  const npc = Array(w.fauna.length);
+  function spawn(kind, index) {
+    const avatar = actor(scene, kind, index);
+    avatar.ready.catch((error) =>
+      console.warn("Wildlife asset unavailable", kind, error),
+    );
+    return avatar;
+  }
   const meals = foodSites.map((site) => {
     const m = new T.Mesh(
       new T.SphereGeometry(1, 12, 8),
       new T.MeshStandardMaterial({ color: 0x94aeb6 }),
     );
     m.scale.set(0.3, 0.086, 0.13);
-    m.position.set(site.x, 1.605, site.z);
+    m.position.set(site.x, surface(w, site.x, site.z, 1) + 0.355, site.z);
     scene.add(m);
     return m;
   });
@@ -193,6 +201,19 @@ export async function createView(w, canvas, settings) {
     }),
   );
   scene.add(shade);
+  const contact = new T.InstancedMesh(
+    shade.geometry,
+    shade.material.clone(),
+    npc.length,
+  );
+  contact.material.uniforms.opacity.value = 0.47;
+  contact.material.vertexShader = contact.material.vertexShader.replace(
+    "modelViewMatrix*vec4",
+    "modelViewMatrix*instanceMatrix*vec4",
+  );
+  contact.frustumCulled = false;
+  const transform = new T.Object3D();
+  scene.add(contact);
   let scale = [0.68, 0.82, 1, 1.35, 1.85][level];
   function resize() {
     renderer.setPixelRatio(Math.min(devicePixelRatio, scale));
@@ -229,14 +250,34 @@ export async function createView(w, canvas, settings) {
         0.54 * clamp(1 - (p.y - floor) * 0.78);
       shade.visible = !view.first;
       land.update();
+      contact.count = 0;
       for (let i = 0; i < npc.length; i++) {
         const a = w.fauna[i],
-          m = npc[i];
-        m.root.visible =
-          a.rest <= 0 &&
-          distance(p, a) < (a.kind === "rat" ? 20 : level * 12 + 31);
-        if (m.root.visible) m.move(a, dt, t);
+          d = distance(p, a);
+        const visible =
+          a.rest <= 0 && d < (a.kind === "rat" ? 20 : level * 12 + 31);
+        if (!npc[i] && visible) npc[i] = spawn(a.kind, i);
+        if (!npc[i]) continue;
+        npc[i].root.visible = visible;
+        if (!visible) continue;
+        npc[i].move(a, dt, t);
+        if (d < 32 && a.kind !== "falcon") {
+          const size =
+            a.kind === "human"
+              ? 1.5
+              : a.kind === "hound"
+                ? 1.12
+                : a.kind === "rat"
+                  ? 0.36
+                  : 2.4;
+          transform.position.set(a.x, a.y + 0.024, a.z);
+          transform.scale.set(size, 1, a.kind === "human" ? size : size * 1.7);
+          transform.rotation.y = -a.yaw;
+          transform.updateMatrix();
+          contact.setMatrixAt(contact.count++, transform.matrix);
+        }
       }
+      contact.instanceMatrix.needsUpdate = true;
       meals.forEach((m, i) => (m.visible = !(w.eaten[i] > w.time)));
       for (const [key, item] of others)
         if (!peers.has(key)) {
@@ -245,7 +286,7 @@ export async function createView(w, canvas, settings) {
         }
       for (const [key, a] of peers) {
         if (!others.has(key))
-          others.set(key, { actor: actor(scene, a.kind), p: { ...a } });
+          others.set(key, { actor: spawn(a.kind, 0), p: { ...a } });
         const item = others.get(key),
           b = item.p;
         const f = 1 - Math.exp(-dt * 17);
@@ -307,7 +348,6 @@ export async function createView(w, canvas, settings) {
   };
   try {
     await player.ready;
-    await Promise.all(npc.map((a) => a.ready));
   } catch (e) {
     view.dispose();
     throw e;

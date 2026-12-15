@@ -1,5 +1,6 @@
 import {
   defaults,
+  points,
   species,
   starts,
   scenarios,
@@ -10,6 +11,7 @@ import {
   restore,
 } from "./world.js";
 import { connect } from "./rooms.js";
+import { mapPanel } from "./map.js";
 import { icon } from "./icons.js";
 import { sound } from "./audio.js";
 export const $ = (id) => document.getElementById(id);
@@ -258,9 +260,10 @@ export function menu(api) {
       ["Shift", "Sprint"],
       ["Space", "Jump, climb or fly up"],
       ["C", "Stalk, hide or dive"],
-      ["Q", "Track prey & water"],
+      [settings.layout === "ZQSD" ? "A" : "Q", "Track prey & water"],
       ["E", "Catch, eat or drink"],
       ["V / H", "Change camera / hide HUD"],
+      ["M", "Valley map"],
       ["K / Esc", "Save / pause"],
     ];
     show(
@@ -411,6 +414,17 @@ export function menu(api) {
   }
   const invitation = new URLSearchParams(location.hash.slice(1));
   if (invitation.has("room")) multiplayer(invitation);
+  function map() {
+    const w = api.world();
+    show("Valley map", mapPanel(w), pause, "Landmarks");
+    points.forEach(
+      (point, i) =>
+        ($("poi" + i).onclick = () => {
+          w.track = w.track === i ? null : i;
+          api.resume();
+        }),
+    );
+  }
   function pause() {
     const w = api.world(),
       client = api.client();
@@ -420,15 +434,16 @@ export function menu(api) {
     };
     show(
       client ? "Room menu" : "Paused",
-      `<p>${species[w.animal].name} · ${w.mode} · ${w.found.length} of 5 landmarks · ${w.caught} rats caught</p>
+      `<p>${species[w.animal].name} · ${w.mode} · ${w.found.length} of ${points.length} landmarks · ${w.caught} rats caught</p>
  ${client ? '<label>Invite link<input readonly id="invite"></label>' + btn("copy", "Copy invitation") : ""}
  ${btn("resume", "Resume", true)}
  <div class="bar">${client ? "" : btn("save", "Save world") + btn("export", "Export")}${btn("options", "Settings")}${btn("guide", "Controls")}</div>
  ${w.mode === "Free Roam" && !client ? `<details><summary>Change conditions</summary><div class="grid">${select("Weather", "weatherEdit", w.weather, weather)}${select("Time of day", "hourEdit", -1, [[-1, "Current"], ...hours])}</div></details>` : ""}
- <div class="bar">${btn("exit", client ? "Leave room" : "Save and exit")}</div>`,
+ <div class="bar">${btn("atlas", "Valley map")}${btn("exit", client ? "Leave room" : "Save and exit")}</div>`,
       exit,
       "WILD",
     );
+    $("atlas").onclick = map;
     $("resume").onclick = exit;
     $("options").onclick = () => options(pause);
     $("guide").onclick = () => controls(pause);
@@ -486,5 +501,5 @@ export function menu(api) {
     };
     $("leave").onclick = () => api.exit();
   }
-  return { pause, died };
+  return { pause, died, map };
 }

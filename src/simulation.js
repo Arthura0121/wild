@@ -40,7 +40,7 @@ export function populate(w) {
       memory: 0,
     });
   }
-  for (let i = 0; i < 22 * w.density; i++)
+  for (let i = 0; i < 15 * w.density; i++)
     add("rat", r() * 3 - 1.5, -3 - r() * 26);
   for (let i = 0; i < 5 * w.density; i++)
     add("hound", -1 + r() * 2, -20 - i * 11);
@@ -297,7 +297,9 @@ export function step(w, input, dt, notify = () => {}) {
   p.hurt = Math.max(0, (p.hurt || 0) - dt);
   p.eating = Math.max(0, (p.eating || 0) - dt);
   p.stalk = !!input.down && !bird;
-  const sprint = input.fast && !p.stalk && p.energy > 1,
+  if (p.energy <= 1) p.exhausted = true;
+  if (p.energy > 20) p.exhausted = false;
+  const sprint = input.fast && !p.stalk && !p.exhausted,
     wet = shore(p.x, p.z) < 0 && p.y < 0.2;
   const speed =
     (p.stalk ? 1.25 : sprint ? s.run : s.speed) *
@@ -316,8 +318,10 @@ export function step(w, input, dt, notify = () => {}) {
   }
   if (bird && (input.up || !p.grounded)) {
     p.vy +=
-      ((input.up && p.y < 120 ? 5 : input.down ? -7 : -0.48) - p.vy) * blend;
-    if (input.up) p.grounded = false;
+      ((input.up && !p.exhausted && p.y < 120 ? 5 : input.down ? -7 : -0.48) -
+        p.vy) *
+      blend;
+    if (input.up && !p.exhausted) p.grounded = false;
   } else p.vy -= 14 * dt;
   p.climb = false;
   for (const key of ["x", "z"]) {
@@ -325,7 +329,7 @@ export function step(w, input, dt, notify = () => {}) {
       z = p.z + (key === "z" ? p.vz * dt : 0);
     const h = surface(w, x, z, p.y);
     if (h < p.y + 0.26) p[key] = key === "x" ? x : z;
-    else if (w.animal === "cat" && input.up && p.energy > 0 && m) {
+    else if (w.animal === "cat" && input.up && !p.exhausted && m) {
       p.climb = true;
       p.vy = 3.65;
       p.grounded = false;
@@ -340,7 +344,8 @@ export function step(w, input, dt, notify = () => {}) {
   } else p.grounded = false;
   if (input.act) interact(w, notify);
   if (survival) {
-    const effort = (sprint && m) || p.climb || (bird && input.up);
+    const effort =
+      (sprint && m) || p.climb || (bird && input.up && !p.exhausted);
     p.energy = clamp(p.energy + dt * (effort ? -7 : 9), 0, 100);
     p.food = Math.max(0, p.food - dt * w.difficulty * (effort ? 0.39 : 0.175));
     p.water = Math.max(
@@ -366,6 +371,7 @@ export function step(w, input, dt, notify = () => {}) {
   wildlife(w, dt, notify);
   for (const point of points)
     if (distance(point, p) < 4.6) {
+      if (points[w.track] === point) w.track = null;
       if (!w.found.includes(point.name)) {
         w.found.push(point.name);
         notify("Discovered  ·  " + point.name);

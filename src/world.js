@@ -81,7 +81,7 @@ export const scenarios = [
   },
   {
     name: "Silent paws",
-    text: "Catch three rats. Track them with Q, stalk with C and press E at close range.",
+    text: "Catch three rats. Use your sense key to track them, stalk with C and press E at close range.",
   },
 ];
 export const presets = ["Low", "Medium", "High", "Ultra", "Cinematic"];
@@ -173,6 +173,7 @@ export function newWorld(config = {}) {
     caught: 0,
     drinks: 0,
     progress: 0,
+    complete: false,
     fauna: [],
     eaten: {},
     changes: 0,
@@ -202,6 +203,8 @@ export function restore(data) {
   const finite = (x, limit = 1e6) => Number.isFinite(x) && Math.abs(x) < limit;
   if (
     w?.version !== 1 ||
+    typeof w.animal !== "string" ||
+    typeof w.place !== "string" ||
     !Object.hasOwn(species, w.animal) ||
     !Object.hasOwn(starts, w.place) ||
     !weather.includes(w.weather) ||
@@ -215,7 +218,18 @@ export function restore(data) {
     !finite(w.seed, 1e10) ||
     !finite(w.time, 1e10) ||
     !finite(w.caught) ||
-    !finite(w.progress) ||
+    !Number.isInteger(w.progress) ||
+    w.progress < 0 ||
+    w.progress > 3 ||
+    (w.track != null && (!Number.isInteger(w.track) || !points[w.track])) ||
+    typeof w.people !== "boolean" ||
+    !Number.isInteger(w.seed) ||
+    w.seed < 0 ||
+    w.hour < 0 ||
+    w.hour >= 24 ||
+    w.time < 0 ||
+    w.caught < 0 ||
+    w.changes < 0 ||
     !finite(w.drinks) ||
     !finite(w.changes) ||
     !finite(w.saved, 1e14) ||
@@ -262,6 +276,7 @@ export function restore(data) {
       ].every((k) => finite(a[k], 1e8))
     )
       throw Error("Invalid wildlife");
+  w.complete = w.progress === 3;
   w.blocks = settlement(w.seed);
   return w;
 }

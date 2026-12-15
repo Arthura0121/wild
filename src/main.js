@@ -10,7 +10,7 @@ import {
   dismiss,
 } from "./menu.js";
 import { populate, step, nearby, concealed } from "./simulation.js";
-import { points, clamp, distance, bank, ground } from "./world.js";
+import { points, clamp, distance, bank, width, surface } from "./world.js";
 import { sound, audio } from "./audio.js";
 let w,
   view,
@@ -154,7 +154,15 @@ addEventListener("keydown", (e) => {
   if (!active()) return;
   if (e.code === "Space" || e.code.startsWith("Arrow")) e.preventDefault();
   if (e.repeat) return;
-  if (e.code === "KeyH") $("hud").hidden = hidden = !hidden;
+  if (e.code === "KeyM") {
+    pause();
+    ui.map();
+    return;
+  }
+  if (e.code === "KeyH") {
+    $("hud").hidden = hidden = !hidden;
+    if (hidden) $("note").hidden = true;
+  }
   if (e.code === "KeyV") view.first = !view.first;
   if (e.code === "KeyK" && !client && save(w)) tell("World saved");
   press(e.code);
@@ -236,7 +244,7 @@ function hud(sense) {
       String(minutes % 60).padStart(2, "0"),
   );
   text(
-    $("weather"),
+    $("conditions"),
     w.weather + (settings.stats ? "  ·  " + fps + " FPS" : ""),
   );
   text(
@@ -263,22 +271,23 @@ function hud(sense) {
     if (xy && xy[0] > 3 && xy[0] < 97 && xy[1] > 5 && xy[1] < 99)
       markers += `<span style="left:${xy[0]}%;top:${xy[1]}%">${label} ${d} m ◇</span>`;
   }
-  if (w.mode === "Scenarios") {
+  let target = points[w.track];
+  if (w.mode === "Scenarios" && !target) {
     if (w.complete) message = "Journey complete";
     else if (w.scenario)
       message = "Silent paws  ·  Catch rats  " + w.caught + "/3";
-    else {
-      const target = points[w.progress],
-        angle = Math.atan2(target.x - p.x, p.z - target.z) - view.yaw;
-      const delta = Math.atan2(Math.sin(angle), Math.cos(angle));
-      message =
-        (delta < -0.44 ? "← " : delta > 0.44 ? "→ " : "↑ ") +
-        target.name +
-        "  ·  " +
-        Math.round(distance(p, target)) +
-        " m";
-      guide({ ...target, y: 2.1 }, "");
-    }
+    else target = points[w.progress];
+  }
+  if (target) {
+    const angle = Math.atan2(target.x - p.x, p.z - target.z) - view.yaw;
+    const delta = Math.atan2(Math.sin(angle), Math.cos(angle));
+    message =
+      (delta < -0.44 ? "← " : delta > 0.44 ? "→ " : "↑ ") +
+      target.name +
+      "  ·  " +
+      Math.round(distance(p, target)) +
+      " m";
+    guide({ ...target, y: surface(w, target.x, target.z) + 1 }, "");
   }
   if (sense) {
     const radius = w.animal === "hound" ? 48 : w.animal === "falcon" ? 68 : 24;
@@ -289,9 +298,18 @@ function hud(sense) {
         distance(p, a) < radius
       )
         guide(a, a.kind);
-    guide({ x: bank(p.z), z: p.z, y: 0.6 }, "Water");
+    const left = bank(p.z),
+      right = left + width(p.z);
+    guide(
+      {
+        x: Math.abs(p.x - left) < Math.abs(p.x - right) ? left : right,
+        z: p.z,
+        y: 0.6,
+      },
+      "Water",
+    );
   }
-  if (client)
+  if (client && !target)
     message = lost
       ? "Disconnected  ·  Local play"
       : "Private room  ·  " + (client.peers.size + 1) + "/8";
@@ -316,7 +334,7 @@ function loop(now) {
   const input = controls(dt);
   const steps = Math.ceil(dt * 60);
   for (let k = 0; k < steps; k++) {
-    step(w, input, dt / steps, tell);
+    step(w, input, dt / steps, hidden ? () => {} : tell);
     input.jump = input.act = false;
   }
   pressed.clear();

@@ -472,7 +472,7 @@ a {
 #markers {
   color: var(--gold);
 }
-#weather {
+#conditions {
   padding-left: 12px;
   border-left: 1px solid #fff6;
 }
@@ -695,5 +695,42 @@ kbd {
   #pause {
     top: 12px;
     right: 12px;
+  }
+}
+.atlas {
+  display: grid;
+  grid-template-columns: 42% 1fr;
+  gap: 17px;
+  align-items: center;
+}
+.atlas svg {
+  width: 100%;
+  height: auto;
+  background: linear-gradient(35deg, #ae8348, #ebce92);
+  border: 1px solid #fad899;
+  stroke: none;
+  border-radius: 3px;
+}
+.atlas button.line {
+  width: 100%;
+  text-align: left;
+  gap: 4px;
+  font-size: 13px;
+}
+.atlas button.line span + span {
+  white-space: nowrap;
+  color: var(--gold);
+  font-size: 12px;
+}
+.atlas button[aria-pressed="true"] {
+  color: var(--gold);
+}
+@media (max-width: 495px) {
+  .atlas {
+    gap: 10px;
+  }
+  .atlas button.line {
+    display: grid;
+    padding: 6px 0;
   }
 }

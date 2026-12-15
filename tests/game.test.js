@@ -57,3 +57,23 @@ test("Bird flies clear of the village and free roam keeps food stable", () => {
   assert.ok(w.p.y > 22 && w.p.z < -25);
   assert.equal(w.p.food, 85);
 });
+
+test("Navigation survives reload, clears on arrival and rejects invalid landmarks", () => {
+  const w = newWorld({ mode: "Scenarios", track: 0 });
+  const loaded = restore(serialize(w));
+  assert.equal(loaded.track, 0);
+  loaded.p.z = -13;
+  tick(loaded, 0.25);
+  assert.equal(loaded.track, null);
+  assert.equal(loaded.progress, 1);
+  loaded.track = -3;
+  assert.throws(() => restore(serialize(loaded)));
+});
+test("Exhaustion reserves time for recovery before another sprint", () => {
+  const w = newWorld({ mode: "Survival", place: "Market" });
+  w.p.energy = 0.3;
+  tick(w, 1, { fast: true, z: 1 });
+  assert.equal(w.p.exhausted, true);
+  tick(w, 2);
+  assert.equal(w.p.exhausted, false);
+});

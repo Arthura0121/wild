@@ -1,3 +1,4 @@
+import { flightFeathers, mantle, wildlifeMotion } from "./plumage.js";
 import { bindAnimal, animateQuadruped } from "./gait.js";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -77,14 +78,21 @@ function part(parent, color, x, y, z, w, h, d) {
   parent.add(obj);
   return obj;
 }
-function winged(root, id) {
+function winged(root, id, hero) {
   const core = joint(root, 0, 0.19, 0);
-  part(core, 0x584d42, 0, 0, 0, 0.094, 0.086, 0.24);
+  if (hero) mantle(core);
+  else part(core, 0x584d42, 0, 0, 0, 0.094, 0.086, 0.24);
   part(core, 0x332e2a, 0, 0.044, 0.194, 0.074, 0.079, 0.084);
   part(core, 0xc79544, 0, 0.035, 0.27, 0.03, 0.025, 0.046);
-  part(core, 0x45382c, 0, 0.005, -0.243, 0.082, 0.016, 0.2);
-  part(core, 0xd8c3a3, 0, -0.04, 0.081, 0.078, 0.061, 0.157);
+  if (!hero) part(core, 0x45382c, 0, 0.005, -0.243, 0.082, 0.016, 0.2);
+  if (!hero) part(core, 0xd8c3a3, 0, -0.04, 0.081, 0.078, 0.061, 0.157);
   for (const s of [-1, 1]) {
+    if (hero) {
+      part(core, 0xe8cc90, 0.043 * s, 0.012, 0.201, 0.031, 0.043, 0.059);
+      part(core, 0x24252a, 0.057 * s, 0.031, 0.227, 0.018, 0.048, 0.018);
+      part(core, 0x393639, 0, 0.019, 0.294, 0.014, 0.029, 0.016);
+      part(core, 0xffffec, 0.077 * s, 0.068, 0.237, 0.003, 0.003, 0.004);
+    }
     part(core, 0xe1ae49, 0.059 * s, 0.06, 0.228, 0.018, 0.015, 0.023);
     part(core, 0x120f0c, 0.069 * s, 0.06, 0.23, 0.01, 0.012, 0.012);
     part(core, 0xc69848, 0.045 * s, -0.108, -0.013, 0.014, 0.016, 0.055);
@@ -94,6 +102,11 @@ function winged(root, id) {
     const wing = joint(core, 0, 0.025, 0);
     const wrist = joint(wing, 0.3 * s, 0, 0);
     wings.push({ wing, wrist, s });
+    if (hero) {
+      part(wing, 0x4d4c49, 0.166 * s, 0.013, 0.044, 0.172, 0.026, 0.065);
+      flightFeathers(core, wing, wrist, s);
+      continue;
+    }
     part(wing, 0x654f39, 0.183 * s, 0, 0.02, 0.218, 0.033, 0.126);
     for (let j = 0; j < 6; j++) {
       const feather = part(
@@ -232,7 +245,7 @@ export function actor(scene, kind, id = 0, role, options = {}) {
     last,
     yaw;
   async function init() {
-    if (kind === "falcon") animate = winged(root, id);
+    if (kind === "falcon") animate = winged(root, id, options.hero);
     else if (kind === "human") animate = person(root, id, role);
     else {
       const model = await load(kind);
@@ -246,12 +259,7 @@ export function actor(scene, kind, id = 0, role, options = {}) {
         m.scale.setScalar(s);
         m.castShadow = true;
         root.add(m);
-        animate = (t, dt, speed) => {
-          m.rotation.y =
-            0.086 * Math.sin(t * (kind === "rat" ? 19 : 4)) * speed;
-          m.position.y =
-            -model.geo.boundingBox.min.y * s + 0.008 * Math.sin(t * 23) * speed;
-        };
+        animate = wildlifeMotion(m, kind, id);
       }
     }
   }
@@ -276,6 +284,7 @@ export function actor(scene, kind, id = 0, role, options = {}) {
     dispose() {
       scene.remove(root);
       root.traverse((m) => {
+        m.userData.cleanup?.();
         m.userData.removeCoat?.();
         m.skeleton?.dispose();
         if (kind === "human" && m.geometry && m.geometry !== orb)

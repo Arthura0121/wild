@@ -35,10 +35,32 @@ export function doves(scene, w) {
     roosts.push({ x, z, roof, birds, y: birds[0].y, start: -100 });
   }
   const flock = new T.InstancedMesh(
-    new T.SphereGeometry(1, 9, 6),
+    new T.SphereGeometry(1, 15, 10),
     new T.MeshStandardMaterial({ roughness: 0.87 }),
     320,
   );
+  flock.material.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      "varying vec3 birdLocal;varying vec3 shape;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\n birdLocal=position;shape=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));",
+      );
+    shader.fragmentShader =
+      "varying vec3 birdLocal;varying vec3 shape;\n" +
+      shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+     float fibers=sin(birdLocal.z*69.+sin(birdLocal.x*38.));
+     if(shape.x>.084){
+       float bars=smoothstep(.48,.94,cos(birdLocal.x*17.))*smoothstep(.06,.36,abs(birdLocal.x));
+       diffuseColor.rgb*=1.-.47*bars+.13*fibers;
+     }else if(shape.y>.062&&shape.x<.055){
+       diffuseColor.rgb*=vec3(.77,1.14,1.29)+.18*sin(birdLocal.x*8.+birdLocal.z*4.);
+     }else diffuseColor.rgb*=1.+.084*fibers;
+    `,
+      );
+  };
   flock.frustumCulled = false;
   flock.castShadow = flock.receiveShadow = true;
   scene.add(flock);

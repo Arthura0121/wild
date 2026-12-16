@@ -28,27 +28,31 @@ export function surfaces(mats, tex, level) {
      float cut=sin(earth.x*.88+sin(earth.y*.62))+sin(earth.y*.71+earth.x*.48);
      float trail=1.-smoothstep(.8,4.,abs(earth.x+.31*sin(earth.y*.65)));
      float wear=trail*smoothstep(-52.,-33.,earth.y)*(1.-smoothstep(0.,8.,earth.y));
-     float shore=1.-smoothstep(.0,1.05,site.y);
+     float shore=1.-smoothstep(.0,.87,site.y+.055*cut);
      float coverage=clamp(.38+.28*cut+.48*wear+.35*shore,.12,.96);
-     float moisture=max(smoothstep(.04,.74,shore),humidity*(.79+.095*cut));
+     float moisture=max(shore,humidity*(.79+.095*cut));
      vec3 grains=texture2D(scree,gritUV).rgb;
-     grains=max(vec3(.018),(grains-.4)*1.58+.37);
+     grains=max(vec3(.075),(grains-.4)*1.36+.41);
      vec3 dust=texture2D(map,vMapUv+.035*vec2(cut,sin(earth.x))).rgb;
      vec3 fine=texture2D(scree,earth*2.51+grains.xy*.004).rgb;
      diffuseColor.rgb*=mix(dust,grains*vec3(.69,.624,.574),coverage);
-     diffuseColor.rgb*=(.57+1.06*fine.g)*(1.-.52*moisture);
+     diffuseColor.rgb*=(.67+.93*fine.g)*(1.-.38*moisture);
    `,
       )
       .replace(
         "#include <roughnessmap_fragment>",
         `#include <roughnessmap_fragment>
-    roughnessFactor=mix(.97,.086,moisture);`,
+    roughnessFactor=mix(.97,.17,moisture);`,
       );
     s.fragmentShader = s.fragmentShader.replace(
       "#include <opaque_fragment>",
       `
      float fresnel=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
-     outgoingLight+=vec3(.35,.48,.61)*(fresnel*.55+.024)*pow(moisture,3.)*humidity;
+     // A grazing reflection of the sky keeps the damp waterline legible
+     // in shadow. Scale by indirect lighting to preserve the night cycle.
+     float skylight=clamp(dot(irradiance,vec3(.24,.65,.11)),.0,1.);
+     float shine=pow(moisture,3.)*(.012+.16*fresnel)*skylight;
+     outgoingLight+=vec3(.35,.48,.61)*(shine+fresnel*.33*humidity*moisture);
      #include <opaque_fragment>`,
     );
     if (normal)

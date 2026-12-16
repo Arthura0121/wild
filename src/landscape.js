@@ -611,7 +611,7 @@ export function landscape(w, scene, level) {
         d = shore(x, z);
       p.setY(k, ground(x, z, w.seed));
       c.set("#ffdfb4")
-        .lerp(new C("#645838"), clamp(1 - d * 0.35))
+        .lerp(new C("#d6bc92"), clamp(1 - d * 0.45))
         .lerp(
           new C("#93a456"),
           (w.season === "Inundation" ? 0.82 : 0.58) *

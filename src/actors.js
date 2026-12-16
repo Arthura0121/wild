@@ -1,3 +1,4 @@
+import { linen, joinParts } from "./linen.js";
 import { flightFeathers, mantle, wildlifeMotion } from "./plumage.js";
 import { bindAnimal, animateQuadruped } from "./gait.js";
 import * as T from "three";
@@ -171,25 +172,51 @@ function person(root, id, role) {
   root.rotation.order = "YXZ";
   const skin = [0x834725, 0x9a5430, 0x69371e][id % 3],
     cloth = [0xe6c49d, 0x49716f, 0xefdab1, 0xb57544][id % 4];
-  face(skin, 0, 1.57, 0, 0.102, 0.14, 0.118);
+  root.scale.setScalar(0.94 + 0.028 * (id % 4));
+  face(skin, 0, 1.59, -0.006, 0.099, 0.117, 0.11);
+  face(skin, 0, 1.535, 0.029, 0.079, 0.074, 0.084);
+  face(skin, 0, 1.493, 0.06, 0.052, 0.039, 0.053);
   face(0x2d1e18, 0, 1.64, -0.018, 0.113, 0.105, 0.127);
   for (const s of [-1, 1]) {
     face(skin, 0.098 * s, 1.565, 0, 0.017, 0.031, 0.02);
-    face(0x29160e, 0.043 * s, 1.592, 0.103, 0.016, 0.007, 0.009);
+    face(skin, 0.046 * s, 1.555, 0.071, 0.044, 0.033, 0.033);
+    face(0x251811, 0.036 * s, 1.59, 0.099, 0.019, 0.006, 0.005);
+    face(0xbc9b7b, 0.036 * s, 1.591, 0.102, 0.014, 0.0037, 0.003);
+    face(0x100b06, 0.036 * s, 1.591, 0.105, 0.005, 0.004, 0.004);
+    face(0xb3924b, 0.099 * s, 1.539, 0.002, 0.009, 0.017, 0.008);
+    if (id % 2) face(0x22201e, 0.073 * s, 1.568, -0.046, 0.039, 0.143, 0.067);
+
     face(0x412315, 0.042 * s, 1.614, 0.101, 0.028, 0.005, 0.005);
   }
-  face(skin, 0, 1.566, 0.111, 0.016, 0.028, 0.022);
-  face(0x542718, 0, 1.528, 0.11, 0.024, 0.004, 0.006);
-  face(id % 2 ? 0xe7c489 : 0x986738, 0, 1.66, 0, 0.121, 0.032, 0.14);
-  face(id % 2 ? 0xe8d5ac : 0xcbaf83, 0, 1.695, 0, 0.119, 0.066, 0.136);
-  part(root, skin, 0, 1.433, 0, 0.073, 0.11, 0.072);
-  part(root, id % 3 ? cloth : skin, 0, 1.18, 0, 0.2, 0.32, 0.141);
-  const skirt = part(root, cloth, 0, 0.77, 0, 0.2, 0.37, 0.176);
-  skirt.geometry = new T.CylinderGeometry(0.87, 1.29, 1.92, 12);
-  part(root, 0x774028, 0, 1, 0, 0.193, 0.047, 0.16);
-  part(root, 0xc78d39, 0, 1.39, 0, 0.157, 0.042, 0.121);
-  part(root, 0x2c6369, 0, 1.35, 0, 0.172, 0.033, 0.131);
-  part(root, 0xb17d46, 0, 0.466, 0, 0.244, 0.019, 0.207);
+  face(skin, 0, 1.572, 0.106, 0.013, 0.041, 0.021).rotation.x = -0.19;
+  face(skin, 0, 1.553, 0.115, 0.021, 0.012, 0.015);
+  face(0x542718, 0, 1.528, 0.112, 0.027, 0.005, 0.009);
+  if (id % 3 !== 1) {
+    for (let j = 0; j < 4; j++)
+      face(
+        j === 0 ? 0xc3955a : 0xe6cfab,
+        0,
+        1.65 + 0.022 * j,
+        -0.012,
+        0.117 - j * 0.003,
+        0.035,
+        0.141 - j * 0.004,
+      ).rotation.z = 0.09 * Math.sin(j);
+  }
+  part(root, skin, 0, 1.442, 0, 0.066, 0.099, 0.066);
+  const garment = linen(root, id, cloth);
+  for (let j = 0; j < 4; j++)
+    part(
+      root,
+      j % 2 ? 0x926427 : 0x23666c,
+      0,
+      1.435 - j * 0.015,
+      0.005,
+      0.112 + 0.026 * j,
+      0.026,
+      0.122 + 0.012 * j,
+    );
+  part(root, 0x99592b, 0.064, 1.007, 0.138, 0.046, 0.036, 0.023);
   if (porter) {
     part(root, 0xad6039, 0, 1.14, 0.283, 0.166, 0.188, 0.168);
     part(root, 0xe7a458, 0, 1.24, 0.283, 0.151, 0.018, 0.154);
@@ -202,22 +229,39 @@ function person(root, id, role) {
       l = joint(root, s * 0.09, 0.62, 0);
     const elbow = joint(a, 0, -0.309, 0.006),
       knee = joint(l, 0, -0.269, 0);
-    part(a, skin, 0, -0.141, 0, 0.065, 0.19, 0.064);
+    part(a, skin, 0, -0.141, 0, 0.055, 0.195, 0.058);
+    part(a, cloth, 0, -0.009, 0, 0.069, 0.102, 0.084);
     part(a, 0xad8044, 0, -0.221, 0, 0.064, 0.029, 0.066);
-    part(elbow, skin, 0, -0.12, 0, 0.054, 0.168, 0.054);
+    part(elbow, skin, 0, -0.112, 0, 0.047, 0.172, 0.045);
     part(elbow, skin, 0, -0.282, 0, 0.045, 0.076, 0.044);
+    part(elbow, skin, -s * 0.033, -0.284, 0.023, 0.017, 0.039, 0.017);
+    for (let j = 0; j < 4; j++)
+      part(
+        elbow,
+        skin,
+        0.007 * s,
+        -0.339,
+        j * 0.019 - 0.031,
+        0.014,
+        0.048 - 0.003 * j,
+        0.012,
+      );
     part(l, skin, 0, -0.15, 0, 0.073, 0.164, 0.074);
     part(knee, skin, 0, -0.132, 0, 0.061, 0.178, 0.059);
     part(knee, skin, 0, -0.303, 0.037, 0.062, 0.049, 0.114);
     part(knee, 0x774d28, 0, -0.338, 0.037, 0.065, 0.017, 0.122);
+    part(knee, 0x805128, 0, -0.299, 0.076, 0.066, 0.024, 0.017);
     limbs.push({ a, l, elbow, knee, s });
   }
+  joinParts(root, orb);
   let phase = id,
     work = 0,
     watch = 0;
   return (t, dt, speed, p) => {
     const stride = Math.min(speed, 1.36);
     phase += dt * stride * 5.23;
+    garment.rotation.y =
+      0.088 * Math.sin(phase) * stride + 0.024 * Math.sin(t * 1.61 + id);
     const f = 1 - Math.exp(-dt * 5);
     work += ((p.work && seller ? 1 : 0) - work) * f;
     watch += ((p.watch ? 1 : 0) - watch) * f;

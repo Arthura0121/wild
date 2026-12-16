@@ -30,11 +30,19 @@ The first chapter follows small animals in a fictional Nile settlement. The simu
 - [x] Add Miu's rescue, companion hunting and a repeatable falcon course with a saved best time.
 - [x] Test save compatibility, hunting, flight records and the new assets in a production build.
 
+## Version 0.4
+
+- [x] Add short fur, whiskers, blinks, daylight-sensitive pupils and a closer camera.
+- [x] Layer the falcon's wing and tail feathers, articulate smaller wildlife and fit folds to villagers' garments.
+- [x] Blend gravel and palm bark scans into the landscape. Render wet surfaces, pawprints, wakes and live river reflections on supported hardware.
+- [x] Simulate jump arcs, traction, landings, swimming and drifting. Let the player roll loose fruit around the market.
+- [x] Test returning to shore across a reload, companion swimming and predator encounters in both solo modes.
+
 ## Next milestones
 
-1. **Movement and camera**. Improve paw placement, landing, bank transitions and collision with props. Add a regression route through narrow alleys.
+1. **Movement and camera**. Keep planted paws still during tight turns, improve wall transitions and extend collisions to more props. Add a regression route through narrow alleys.
 2. **Life in the settlement**. Expand resident routines to include trading and home life, give predators longer memories and replace the current population recycling with persistent habitat populations.
-3. **Water and flight**. Add bank-dependent water color, more natural feather motion, diving, currents and wind-driven gliding.
+3. **Water and flight**. Improve shallow-water clarity, add underwater movement and let wind affect gliding and feather motion.
 4. **Shared simulation**. Move wildlife, resource ownership and survival decisions to the room server. Add reconnect and opt-in persistence before public sessions.
 5. **More worlds**. Move the Nile-specific placement rules into a region module, then develop the next habitat and its own locomotion, resources and historical setting.
 

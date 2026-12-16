@@ -6,7 +6,17 @@ Start as a cat on a rooftop at dawn. Follow the stalls downhill to catch rats, c
 
 [![Gameplay from the starting roof looking over the market, temple, pyramids and river](docs/images/roofs.webp)](https://arthura0121.github.io/wild/)
 
-## What to try in 0.3
+## What to try in 0.4
+
+**Watch the cat at dawn.** Start in Free Roam on the rooftops. Scroll in and drag sideways to look back at your animal. Watch the ears, eyes and whiskers as it moves. In the pause menu, open **Change conditions** and try bright daylight and rain. The coat darkens when wet and the paws lose grip on wet ground.
+
+| The Nile cat on the starting roof | Over the temple with the falcon |
+| --- | --- |
+| ![Cat's eyes, fine coat and whiskers at dawn](docs/images/face.webp) | ![Falcon with layered flight feathers gliding past the temple](docs/images/flight.webp) |
+
+**Swim the Nile.** Pick Riverbank as a cat or hound. With the starting camera, hold D until you begin to paddle. Release it and let the current carry you. Hold A to head back toward the village. Movement is camera-relative, and loading a save turns the camera to face along your animal's heading. Look for pawprints on the sand and the wake behind you.
+
+**Try the new physics.** Sprint and jump from the roof, then release the movement keys in midair. You keep most of your takeoff speed. In the market, nudge a pomegranate into another one. Loose fruit can roll down a slope, bounce against a wall and float away in the river.
 
 **Meet Miu.** In solo Free Roam as a cat or hound, walk straight off the starting roof and approach the little cat on the right. Press E to greet it. Catch a rat or collect a fish from the marked stall on the right, then bring it back and press E. Miu follows you once fed. Press F near prey to send Miu after a rat. Hold Q to locate your companion.
 
@@ -16,7 +26,7 @@ Start as a cat on a rooftop at dawn. Follow the stalls downhill to catch rats, c
 
 | A flight over the Nile | Riverbank at sunrise |
 | --- | --- |
-| ![Falcon approaching the first gate](docs/images/course.webp) | ![Cat in riverbank plants](docs/images/river.webp) |
+| ![Falcon approaching the first gate](docs/images/course.webp) | ![Reflections behind the cat at the water's edge](docs/images/river.webp) |
 
 ## First visit
 
@@ -52,11 +62,11 @@ The **Nile cat** climbs walls. The **desert hound** sprints faster and detects n
 | K | Save the current solo world |
 | Escape | Pause, return from a panel or resume |
 
-Touch controls include a movement stick, drag to look, action buttons and pause. Push the stick to its edge to sprint. Keyboard and mouse provide the full control set. The menu includes sound, fullscreen, camera sensitivity, larger HUD text and a frame counter. Start with **Low** or **Medium** on slower devices. **High**, **Ultra** and **Cinematic** raise the render budget. Medium and above enable shadows and, on compatible GPUs, depth-based shading and sun shafts. Low uses a simpler lighting path. Adaptive resolution can reduce pixel density on slow frames.
+Touch controls include a movement stick, drag to look, action buttons and pause. Push the stick to its edge to sprint. Keyboard and mouse provide the full control set. The menu includes sound, fullscreen, camera sensitivity, larger HUD text and a frame counter. Start with **Low** or **Medium** on slower devices. **High**, **Ultra** and **Cinematic** raise the render budget. Medium and above enable shadows and, on compatible GPUs, depth-based shading and sun shafts. On compatible GPUs, High and above reflect the surrounding scene in the river. Medium and above add individual strands to the player’s coat. Higher presets increase strand count and reflection resolution. Low uses simpler lighting. Adaptive resolution can reduce pixel density on slow frames.
 
 ## Saves and privacy
 
-Solo play runs in the browser. It keeps up to 16 worlds in local storage, including player state, seed, wildlife memory, food cooldowns, discoveries, companions and flight trial records. Worlds saved in 0.2 remain playable. Start a new world to meet the new stallholders and porters. It saves about every 30 simulated seconds, on page hide and on **Save and exit**. Press K or use the pause menu for a manual save. Use **Export** to back up a world and **Load World → Import world** to restore a JSON file to a new slot. A different browser, device or website origin has separate saves. Clearing site data can remove them. Room progress is transient.
+Solo play runs in the browser. It keeps up to 16 worlds in local storage, including player state, seed, wildlife memory, food cooldowns, discoveries, companions, loose fruit and flight trial records. Worlds saved in 0.2 and 0.3 remain playable. Start a new world to meet the new stallholders and porters. It saves about every 30 simulated seconds, on page hide and on **Save and exit**. Press K or use the pause menu for a manual save. Use **Export** to back up a world and **Load World → Import world** to restore a JSON file to a new slot. A different browser, device or website origin has separate saves. Clearing site data can remove them. Room progress is transient.
 
 ## Development
 
@@ -73,11 +83,11 @@ Open the local URL Vite prints. Run `npm run server` in another terminal only wh
 
 | Command | Purpose |
 | --- | --- |
-| `npm test` | Determinism, movement, survival, saves, navigation, exhaustion, paw motion, Miu, all eight flight gates and real WebSocket isolation |
+| `npm test` | Determinism, jumps, traction, collisions, swimming, buoyancy, survival, saves, navigation, exhaustion, paw motion, Miu, all eight flight gates and real WebSocket isolation |
 | `npm run build` | Static production site in `dist/` with relative URLs |
 | `npm run preview` | Serve the current production directory locally |
 | `npm run smoke` | Serve the production build under `/wild/` and play it in Chrome. Checks asset loads, no solo WebSocket, controls, HUD, waypoint and save restoration. |
-| `npm run test:journey` | With the dev server running, check all three species, flight, survival, weather, export, import, the kitten rescue and the first flight gate. |
+| `npm run test:journey` | With the dev server running, check all three species, flight, survival, weather, export, import, the kitten rescue, the first flight gate and swimming back to shore after a save and reload. |
 | `npm run test:release` | After a local build and deployment, match the live entry bundle to dist, sample desktop frames for 10 seconds, then test a phone viewport, touch movement, saving and waypoints. Defaults to the public Pages site. |
 | `npm run test:rooms` | With the dev server running, start a temporary local room server and test a shared invite with two Chrome clients. |
 
@@ -103,8 +113,9 @@ See GitHub's [Pages workflow guide](https://docs.github.com/en/pages/getting-sta
 | Module | Responsibility |
 | --- | --- |
 | [World](src/world.js) and [simulation](src/simulation.js) | Seeded town layout, terrain height, collision surfaces, species, saves, short physics steps, needs, perception and encounters |
-| [Landscape](src/landscape.js) and [renderer](src/renderer.js) | Three.js WebGL 2, 48 m terrain tiles, camera-dependent detail, instanced vegetation, dynamic shadows, procedural sky and rippled water |
-| [Actors](src/actors.js) | Streamed Meshopt GLBs, procedural skin weights for cat and dog, animated birds and villagers |
+| [Movement](src/physics.js), [tracks](src/tracks.js) and [fruit](src/fruit.js) | Gravity, support surfaces, slope and rain traction, river current, impact effects and rolling objects |
+| [Landscape](src/landscape.js) and [renderer](src/renderer.js) | Three.js WebGL 2, 48 m terrain tiles, camera-dependent detail, instanced vegetation, dynamic shadows, procedural sky and [river reflections](src/river.js) |
+| [Actors](src/actors.js) | Streamed Meshopt GLBs, [quadruped movement](src/gait.js), [coats and eyes](src/coat.js), [feathers](src/plumage.js) and [garments](src/linen.js) |
 | [Main loop](src/main.js), [menu](src/menu.js), [map](src/map.js) and [audio](src/audio.js) | Input, accessible HTML controls, progress, waypoint map, synthesized ambience and footsteps |
 | [Room client](src/rooms.js) and [server](server/index.js) | Invite codes, time reference, player snapshots and interpolation |
 

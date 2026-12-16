@@ -278,6 +278,18 @@ export function restore(data) {
       ].every((k) => finite(a[k], 1e8))
     )
       throw Error("Invalid wildlife");
+  if (
+    w.fruit !== undefined &&
+    (!Array.isArray(w.fruit) ||
+      w.fruit.length > 32 ||
+      w.fruit.some(
+        (f) =>
+          !["x", "y", "z", "vx", "vy", "vz", "rx", "rz"].every((k) =>
+            finite(f?.[k], 1e8),
+          ),
+      ))
+  )
+    throw Error("Invalid fruit");
   // Earlier saves have no encounter data. populate() supplies their defaults.
   const k = w.kit,
     r = w.race;

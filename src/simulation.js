@@ -1,3 +1,4 @@
+import { scatter, roll } from "./fruit.js";
 import { move } from "./physics.js";
 import {
   basket,
@@ -29,6 +30,7 @@ export const foodSites = [
 ].map(([x, z]) => ({ x, z }));
 export function populate(w) {
   prepare(w);
+  scatter(w);
   if (w.fauna.length) return;
   const r = random(w.seed);
   function add(kind, x, z) {
@@ -357,6 +359,7 @@ export function step(w, input, dt, notify = () => {}) {
     m = Math.hypot(input.x, input.z);
   if (input.skill) skill(w, notify);
   move(w, input, dt, sprint);
+  roll(w, dt);
   if (input.act) interact(w, notify);
   if (survival) {
     const effort =

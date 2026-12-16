@@ -1,3 +1,4 @@
+import { radius as fruitRadius } from "./fruit.js";
 import * as T from "three";
 import { course, radius, basket } from "./encounters.js";
 import { distance } from "./world.js";
@@ -143,5 +144,60 @@ export function life(scene, w, spawn, player, shade) {
         m.material?.dispose();
       });
     },
+  };
+}
+
+export function windfalls(scene, w) {
+  const sphere = new T.SphereGeometry(fruitRadius, 21, 15);
+  const crown = new T.CylinderGeometry(0.017, 0.01, 0.023, 7, 1, true);
+  const material = new T.MeshStandardMaterial({ roughness: 0.52 });
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      "varying vec3 rind;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\nrind=position;",
+      );
+    shader.fragmentShader =
+      "varying vec3 rind;\n" +
+      shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+   float mark=fract(sin(dot(floor(rind*427.),vec3(35.8,12.1,76.2)))*3175.6);
+   diffuseColor.rgb*=vec3(.81+mark*.41,.63+mark*1.2+4.*rind.y,.74+mark*.53);
+   `,
+      );
+  };
+  const n = w.fruit?.length;
+  if (!n) return () => {};
+  const apples = new T.InstancedMesh(sphere, material, n);
+  const sepals = new T.InstancedMesh(
+    crown,
+    new T.MeshStandardMaterial({ color: 0x823313, side: T.DoubleSide }),
+    n,
+  );
+  for (const obj of [apples, sepals]) {
+    obj.castShadow = obj.receiveShadow = true;
+    obj.frustumCulled = false;
+    scene.add(obj);
+  }
+  for (let i = 0; i < n; i++)
+    apples.setColorAt(
+      i,
+      new T.Color([0x9e2011, 0xc5411a, 0x891e18, 0xc56421][i % 4]),
+    );
+  const o = new T.Object3D();
+  return () => {
+    w.fruit.forEach((f, i) => {
+      o.position.set(f.x, f.y, f.z);
+      o.rotation.set(f.rx, i, f.rz);
+      o.updateMatrix();
+      apples.setMatrixAt(i, o.matrix);
+      o.translateY(fruitRadius);
+      o.updateMatrix();
+      sepals.setMatrixAt(i, o.matrix);
+    });
+    apples.instanceMatrix.needsUpdate =
+      sepals.instanceMatrix.needsUpdate = true;
   };
 }

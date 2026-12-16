@@ -2,7 +2,7 @@ import { river } from "./river.js";
 import { support } from "./physics.js";
 import { footprints } from "./tracks.js";
 import { doves } from "./doves.js";
-import { life, fish } from "./life.js";
+import { life, fish, windfalls } from "./life.js";
 import { lanterns } from "./lanterns.js";
 import * as T from "three";
 import { optics } from "./optics.js";
@@ -231,6 +231,7 @@ export async function createView(w, canvas, settings) {
   );
   scene.add(shade);
   const flock = doves(scene, w);
+  const fruit = windfalls(scene, w);
   const events = life(scene, w, spawn, player, shade);
   const contact = new T.InstancedMesh(
     shade.geometry,
@@ -286,6 +287,7 @@ export async function createView(w, canvas, settings) {
       shade.visible = !view.first;
       land.update();
       events.update(dt);
+      fruit();
       flock(peers);
       contact.count = 0;
       for (let i = 0; i < npc.length; i++) {

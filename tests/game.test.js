@@ -80,3 +80,28 @@ test("Exhaustion reserves time for recovery before another sprint", () => {
   tick(w, 2);
   assert.equal(w.p.exhausted, false);
 });
+
+test("Crocodiles yield to swimmers in Free Roam and break off after contact in Survival", () => {
+  for (const mode of ["Free Roam", "Survival"]) {
+    const w = newWorld({ mode, place: "Riverbank" });
+    populate(w);
+    const croc = w.fauna.find((a) => a.kind === "croc");
+    w.fauna = [croc];
+    Object.assign(w.p, {
+      x: bank(w.p.z) + 1.45,
+      y: -0.25,
+      swimming: true,
+      grounded: false,
+    });
+    Object.assign(croc, { x: w.p.x + 0.3, y: -0.39, z: w.p.z + 1.48, bold: 1 });
+    if (w.kit)
+      Object.assign(w.kit, { stage: 3, x: w.p.x, z: w.p.z - 1.2, y: -0.13 });
+    tick(w, 0.85);
+    assert.ok(Math.hypot(croc.x - w.p.x, croc.z - w.p.z) > 2);
+    if (mode === "Survival") assert.ok(w.p.hp < 100 && w.p.hurt > 0);
+    else {
+      assert.equal(w.p.hp, 100);
+      assert.ok(w.kit.swimming && !w.kit.grounded);
+    }
+  }
+});

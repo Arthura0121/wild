@@ -1,3 +1,4 @@
+import { waterline } from "./physics.js";
 import { clamp, distance, ground, surface } from "./world.js";
 
 // The first gate can be cleared in a glide. Later gates reward trading
@@ -180,14 +181,17 @@ function companion(w, dt, notify) {
   const step = Math.min(dt * speed, distance(k, target));
   const x = k.x + Math.sin(angle) * step,
     z = k.z - Math.cos(angle) * step;
-  const floor = Math.max(-0.06, surface(w, x, z, k.y));
+  const bottom = surface(w, x, z, k.y);
+  const water = 0.65 * waterline("cat");
+  const floor = Math.max(water + 0.011 * Math.sin(w.time * 4.1), bottom);
   k.climb = floor > k.y + 0.28;
   if (!k.climb) {
     k.x = x;
     k.z = z;
   }
   k.y += clamp(floor - k.y, -6 * dt, 4.5 * dt);
-  k.grounded = Math.abs(floor - k.y) < 0.08;
+  k.swimming = bottom < water && k.y < 0.02;
+  k.grounded = !k.swimming && Math.abs(floor - k.y) < 0.08;
   if (rat && distance(k, rat) < 0.53 && Math.abs(k.y - rat.y) < 0.51) {
     rat.rest = 42;
     k.hunt = 0;

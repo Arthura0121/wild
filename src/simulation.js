@@ -148,6 +148,18 @@ function think(w, a, i, dt, hidden) {
     return;
   }
   if (man) return resident(w, a, i, dist);
+  // Predators in peaceful worlds give a passing animal space. After
+  // contact in Survival, break off briefly instead of pursuing through it.
+  if (
+    !prey &&
+    (w.mode !== "Survival" || p.hurt > 0) &&
+    dist < (croc ? 3.3 : 1.65) &&
+    Math.abs(a.y - p.y) < 1.25
+  ) {
+    a.yaw = Math.atan2(a.x - p.x, p.z - a.z);
+    a.speed = croc ? 1.55 : 2.1;
+    return;
+  }
   let threat = null,
     meal = null,
     closest = 20;
@@ -163,7 +175,8 @@ function think(w, a, i, dt, hidden) {
     visible(w, a, p)
   ) {
     if (prey) threat = p;
-    else if (w.animal !== "hound" || croc) meal = p;
+    else if (w.mode === "Survival" && !p.hurt && (w.animal !== "hound" || croc))
+      meal = p;
   }
   for (const b of w.fauna) {
     if (b.rest > 0 || b === a) continue;
@@ -247,11 +260,27 @@ function wildlife(w, dt, notify) {
           : Math.min(p.x + ((i * 11) % 44) - 22, bank(z) - 2);
     }
     think(w, a, i, dt, hidden);
-    const x = a.x + Math.sin(a.yaw) * dt * a.speed,
+    const croc = a.kind === "croc";
+    let x = a.x + Math.sin(a.yaw) * dt * a.speed,
       z = a.z - Math.cos(a.yaw) * dt * a.speed;
+    if ((croc || a.kind === "hound") && Math.abs(a.y - p.y) < 0.85) {
+      const d = Math.hypot(x - p.x, z - p.z);
+      const clearance =
+        w.mode === "Survival" && !p.hurt
+          ? croc
+            ? 1.4
+            : 0.72
+          : croc
+            ? 2.05
+            : 1.04;
+      if (d < clearance) {
+        const correction = Math.min(clearance - d, dt * 6);
+        x += (d ? (x - p.x) / d : 1) * correction;
+        z += (d ? (z - p.z) / d : 0) * correction;
+      }
+    }
     const g = ground(x, z, w.seed),
-      s = shore(x, z),
-      croc = a.kind === "croc";
+      s = shore(x, z);
     if (a.kind === "falcon") {
       a.x = x;
       a.z = z;
@@ -265,7 +294,7 @@ function wildlife(w, dt, notify) {
     ) {
       a.x = x;
       a.z = z;
-      a.y = croc ? Math.max(-0.24, g) : g;
+      a.y = croc ? Math.max(-0.39 + Math.sin(w.time * 2 + i) * 0.012, g) : g;
     } else {
       a.yaw += 1.8;
       a.timer = 0.5;

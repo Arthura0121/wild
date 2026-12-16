@@ -165,6 +165,50 @@ try {
   assert.equal(data.race.gate, 1);
   assert.equal(data.race.active, true);
   console.log("Crossed first sun disc", data.race.elapsed);
+  await exit();
+  await click("play");
+  await page.selectOption("#place", "Riverbank");
+  await enter();
+  await page.keyboard.down("d");
+  await page.waitForFunction(
+    () =>
+      document.getElementById("conditions").textContent.includes("Swimming"),
+    null,
+    { timeout: 10000 },
+  );
+  await page.waitForTimeout(1200);
+  await page.keyboard.up("d");
+  data = await saved();
+  assert.ok(data.p.swimming && !data.p.grounded);
+  assert.ok(Math.abs(data.p.y + 0.252) < 0.05);
+  await key("h");
+  await page.mouse.move(928, 356);
+  await page.mouse.down();
+  await page.mouse.move(541, 359, { steps: 20 });
+  await page.mouse.up();
+  await page.waitForTimeout(220);
+  await shot("swim");
+  await key("h");
+  await exit();
+  await click("load");
+  await click("go0");
+  await page.waitForSelector("#pause");
+  await page.waitForTimeout(900);
+  const floated = await saved();
+  assert.ok(floated.p.z < data.p.z && floated.p.swimming);
+  // Reload aligns the camera with the animal, now facing the open river.
+  await page.keyboard.down("s");
+  await page.waitForFunction(
+    () =>
+      !document.getElementById("conditions").textContent.includes("Swimming"),
+    null,
+    { timeout: 10000 },
+  );
+  await page.keyboard.up("s");
+  await page.waitForTimeout(160);
+  const returned = await saved();
+  assert.ok(returned.p.grounded);
+  console.log("Swimming, submerged save, current and return to shore passed");
   assert.deepEqual(errors, []);
   console.log(
     "Validated all three species, scenarios, survival, save import and weather controls.",
